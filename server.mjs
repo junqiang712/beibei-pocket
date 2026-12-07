@@ -1,0 +1,253 @@
+// 大招工坊 · 家庭对战服务器
+// 在 Mac 上运行：npm install，然后 npm start。大屏打开 http://localhost:8080，手机扫屏幕上的二维码加入。
+import http from 'node:http';
+import https from 'node:https';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const SHARED = require('./public/shared.js');
+const QR = require('qrcode');
+
+const PORT = +process.env.PORT || 8080;
+const HTTPS_PORT = +process.env.HTTPS_PORT || 8443;
+const DATA = path.join(here, 'data');
+const IMG = path.join(DATA, 'img');
+const CARDS = path.join(DATA, 'cards.json');
+const MAX = 160;
+fs.mkdirSync(IMG, { recursive: true });
+
+/* ---------- 局域网地址 ---------- */
+const lanIp = () => {
+  const all = Object.entries(os.networkInterfaces()).flatMap(([n, a]) => (a || []).map(x => ({ n, ...x })));
+  const v4 = all.filter(x => x.family === 'IPv4' && !x.internal);
+  return (v4.find(x => x.n === 'en0') || v4.find(x => /^(192\.168|10\.|172\.)/.test(x.address)) || v4[0] || { address: 'localhost' }).address;
+};
+const IP = process.env.HOST_IP || lanIp();
+
+/* ---------- 卡片 ---------- */
+let cards = {};
+try { cards = JSON.parse(fs.readFileSync(CARDS, 'utf8')); } catch {}
+const saveCards = () => fs.writeFileSync(CARDS, JSON.stringify(cards, null, 1));
+const TYPE2EL = { fire: 'fire', water: 'water', grass: 'grass' };
+const builtinCard = id => { const c = SHARED.byId(id); return c && { builtin: c.id, name: c.name, element: TYPE2EL[c.type] }; };
+const cleanCode = c => String(c || '').trim().slice(0, 200);
+
+/* ---------- 游戏状态 ---------- */
+const G = { phase: 'lobby', turn: 'red', hp: { red: MAX, blue: MAX }, card: { red: null, blue: null }, busy: null, winner: null, wins: { red: 0, blue: 0 } };
+const other = s => (s === 'red' ? 'blue' : 'red');
+const SIDES = ['red', 'blue'];
+const pub = () => ({ type: 'state', phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: G.card, busy: G.busy && { side: G.busy.side, text: G.busy.text }, winner: G.winner, wins: G.wins, claude: !!claude, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
+
+/* ---------- SSE ---------- */
+let clients = [];
+const phonesOnline = () => ({ red: clients.some(c => c.role === 'phone' && c.side === 'red'), blue: clients.some(c => c.role === 'phone' && c.side === 'blue') });
+const send = (c, msg) => c.res.write(`data: ${JSON.stringify(msg)}\n\n`);
+const broadcast = msg => { for (const c of clients) send(c, msg); };
+const sync = () => broadcast(pub());
+setInterval(() => { for (const c of clients) c.res.write(': ping\n\n'); }, 20000);
+
+const maybeStart = () => {
+  if (G.phase === 'lobby' && G.card.red && G.card.blue) {
+    Object.assign(G, { phase: 'battle', turn: 'red', hp: { red: MAX, blue: MAX }, winner: null, busy: null });
+    broadcast({ type: 'start' });
+  }
+};
+const setCard = (side, card) => {
+  G.card[side] = card;
+  if (G.phase !== 'lobby' && !G.busy) { G.phase = 'lobby'; G.winner = null; }
+  maybeStart(); sync();
+};
+
+/* ---------- 技能设计：有 Claude 就用 Claude，没有就用关键词 ---------- */
+const MODEL = process.env.CLAUDE_MODEL || 'claude-opus-5-5';
+let claude = null;
+if (process.env.USE_CLAUDE !== '0') {
+  try {
+    const { default: Anthropic } = await import('@anthropic-ai/sdk');
+    claude = new Anthropic({ maxRetries: 1, timeout: 20000 });
+  } catch (e) { claude = null; }
+}
+const design = async (heroName, text) => {
+  if (!claude) return SHARED.clean(null, text);
+  try {
+    const r = await claude.beta.messages.create({
+      model: MODEL,
+      max_tokens: 4000,
+      output_config: { effort: 'low' },
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      messages: [{ role: 'user', content: SHARED.designPrompt(heroName, text) }],
+    });
+    if (r.stop_reason === 'refusal') return SHARED.clean(null, text);
+    const out = r.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const m = out.match(/\{[\s\S]*\}/);
+    return SHARED.clean(m ? JSON.parse(m[0]) : null, text);
+  } catch (e) {
+    const A = (await import('@anthropic-ai/sdk')).default;
+    if (e instanceof A.AuthenticationError || e instanceof A.PermissionDeniedError || !(e instanceof A.APIError)) {
+      console.log('· 没有可用的 Claude 登录，改用关键词设计技能。运行 ant auth login 或设置 ANTHROPIC_API_KEY 后重启即可。');
+      claude = null;
+    } else console.log('· Claude 这次没设计出来，用关键词代替：', e.message || e);
+    return SHARED.clean(null, text);
+  }
+};
+
+/* ---------- 出招流程 ---------- */
+let castSeq = 0;
+const finishCast = id => {
+  if (!G.busy || G.busy.id !== id) return;
+  clearTimeout(G.busy.timer);
+  const side = G.busy.side; G.busy = null;
+  if (G.hp[other(side)] <= 0) { G.phase = 'over'; G.winner = side; G.wins[side]++; }
+  else G.turn = other(side);
+  sync();
+};
+const cast = async (side, { text, cat }) => {
+  if (G.phase !== 'battle') return { error: '还没开始对战哦，两边都选好卡就开始啦' };
+  if (G.busy) return { error: '大招正在放，等一下下' };
+  if (G.turn !== side) return { error: '还没轮到你哦' };
+  text = String(text || '').trim().slice(0, 40);
+  const catalog = Number.isInteger(cat) && SHARED.CAT[cat];
+  if (!text && !catalog) return { error: '说一个大招吧' };
+  const id = ++castSeq;
+  G.busy = { id, side, text: catalog ? catalog[1] : text };
+  sync();
+  const hero = G.card[side];
+  const spec = catalog ? SHARED.catSpec(catalog) : await design(hero.name, text);
+  if (!G.busy || G.busy.id !== id) return { error: '这一招被取消了' };
+  const dmg = Math.round((14 + spec.creativity * 5) * (0.9 + Math.random() * 0.2));
+  G.hp[other(side)] = Math.max(0, G.hp[other(side)] - dmg);
+  const hasScreen = clients.some(c => c.role === 'screen');
+  G.busy.timer = setTimeout(() => finishCast(id), hasScreen ? 20000 : 1500);
+  broadcast({ type: 'cast', id, side, spec, dmg, hp: G.hp, ko: G.hp[other(side)] <= 0 });
+  return { ok: true, name: spec.name };
+};
+
+/* ---------- HTTP ---------- */
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json' };
+const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
+const file = (res, p) => fs.readFile(p, (err, buf) => {
+  if (err) { res.writeHead(404); return res.end('not found'); }
+  res.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(buf);
+});
+const body = req => new Promise((ok, bad) => {
+  let n = 0; const parts = [];
+  req.on('data', d => { n += d.length; if (n > 4e6) { bad(new Error('too big')); req.destroy(); } else parts.push(d); });
+  req.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString() || '{}')); } catch (e) { bad(e); } });
+});
+const cookie = (req, k) => (String(req.headers.cookie || '').match(new RegExp('(?:^|; )' + k + '=([^;]*)')) || [])[1];
+const urls = () => ({ http: `http://${IP}:${PORT}`, https: httpsOn ? `https://${IP}:${HTTPS_PORT}` : null });
+const phoneUrl = side => `${urls().http}/p?side=${side}`;
+
+const handler = async (req, res) => {
+  const u = new URL(req.url, 'http://x');
+  const p = u.pathname;
+  try {
+    if (req.method === 'GET') {
+      if (p === '/' ) { res.writeHead(302, { location: '/screen.html' }); return res.end(); }
+      if (p === '/p') return file(res, path.join(here, 'public', 'phone.html'));
+      if (p.startsWith('/c/')) { // 手机自带相机扫描贴纸二维码时打开的地址
+        const code = encodeURIComponent(decodeURIComponent(p.slice(3)));
+        const side = cookie(req, 'side');
+        res.writeHead(302, { location: `/p?${SIDES.includes(side) ? 'side=' + side + '&' : ''}code=${code}` }); return res.end();
+      }
+      if (p === '/events') {
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+        const c = { res, role: u.searchParams.get('role') === 'screen' ? 'screen' : 'phone', side: u.searchParams.get('side') };
+        clients.push(c); send(c, pub()); sync();
+        req.on('close', () => { clients = clients.filter(x => x !== c); sync(); });
+        return;
+      }
+      if (p === '/api/info') return json(res, 200, { urls: urls(), phone: { red: phoneUrl('red'), blue: phoneUrl('blue') }, claude: !!claude, cat: SHARED.CAT.length });
+      if (p === '/api/qr') {
+        const svg = await QR.toString(String(u.searchParams.get('text') || '').slice(0, 300), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
+        res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=3600' }); return res.end(svg);
+      }
+      if (p === '/api/cards') return json(res, 200, Object.values(cards));
+      if (p.startsWith('/img/')) return file(res, path.join(IMG, path.basename(p)));
+      if (p === '/vendor/zxing.js') return file(res, path.join(here, 'node_modules', '@zxing', 'library', 'umd', 'index.min.js'));
+      const f = path.join(here, 'public', path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
+      if (f.startsWith(path.join(here, 'public'))) return file(res, f);
+    }
+    if (req.method === 'POST') {
+      const b = await body(req);
+      const side = SIDES.includes(b.side) ? b.side : null;
+      if (p === '/api/scan') {
+        if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
+        const code = cleanCode(b.code);
+        if (!code) return json(res, 400, { error: '没有读到卡片' });
+        if (!cards[code]) return json(res, 200, { unknown: true, code });
+        setCard(side, cards[code]); return json(res, 200, { ok: true, card: cards[code] });
+      }
+      if (p === '/api/register') {
+        if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
+        const code = cleanCode(b.code);
+        if (!code) return json(res, 400, { error: '没有卡片编号' });
+        const name = String(b.name || '').trim().slice(0, 8) || '神秘小精灵';
+        const element = SHARED.ELEM[b.element] ? b.element : 'fire';
+        let img = null;
+        const m = String(b.img || '').match(/^data:image\/jpeg;base64,(.+)$/);
+        if (m) { const fn = Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '.jpg'; fs.writeFileSync(path.join(IMG, fn), Buffer.from(m[1], 'base64')); img = '/img/' + fn; }
+        else if (cards[code]) img = cards[code].img;
+        cards[code] = { code, name, element, img }; saveCards();
+        setCard(side, cards[code]); return json(res, 200, { ok: true, card: cards[code] });
+      }
+      if (p === '/api/pick') {
+        if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
+        const c = builtinCard(b.builtin); if (!c) return json(res, 400, { error: '没有这个小精灵' });
+        setCard(side, c); return json(res, 200, { ok: true, card: c });
+      }
+      if (p === '/api/cast') {
+        if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
+        return json(res, 200, await cast(side, b));
+      }
+      if (p === '/api/done') { finishCast(+b.id); return json(res, 200, { ok: true }); }
+      if (p === '/api/again') {
+        if (G.busy) return json(res, 200, { error: '大招还在放' });
+        G.phase = 'lobby'; maybeStart(); sync(); return json(res, 200, { ok: true });
+      }
+      if (p === '/api/leave') {
+        if (!side || G.busy) return json(res, 200, { ok: false });
+        G.card[side] = null; G.phase = 'lobby'; G.winner = null; sync(); return json(res, 200, { ok: true });
+      }
+    }
+    res.writeHead(404); res.end('not found');
+  } catch (e) {
+    json(res, 500, { error: '出了点小问题：' + (e.message || e) });
+  }
+};
+
+/* ---------- 启动：HTTP + 自签名 HTTPS（手机实时摄像头和麦克风需要 HTTPS） ---------- */
+let httpsOn = false;
+const certDir = path.join(DATA, 'cert');
+const keyF = path.join(certDir, 'key.pem'), crtF = path.join(certDir, 'cert.pem'), ipF = path.join(certDir, 'ip.txt');
+const makeCert = () => {
+  fs.mkdirSync(certDir, { recursive: true });
+  const base = ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', keyF, '-out', crtF, '-days', '825', '-subj', '/CN=beibei-pocket'];
+  try { execFileSync('openssl', [...base, '-addext', `subjectAltName=IP:${IP},DNS:localhost`], { stdio: 'ignore' }); }
+  catch { execFileSync('openssl', base, { stdio: 'ignore' }); }
+  fs.writeFileSync(ipF, IP);
+};
+try {
+  if (!fs.existsSync(crtF) || (fs.existsSync(ipF) && fs.readFileSync(ipF, 'utf8') !== IP)) makeCert();
+  https.createServer({ key: fs.readFileSync(keyF), cert: fs.readFileSync(crtF) }, handler).listen(HTTPS_PORT, '0.0.0.0');
+  httpsOn = true;
+} catch (e) { console.log('· 没能开启 HTTPS（手机仍可用拍照扫卡和键盘语音）：', e.message); }
+
+http.createServer(handler).listen(PORT, '0.0.0.0', () => {
+  console.log(`
+  大招工坊 · 家庭对战服务器已启动
+
+  大屏（这台 Mac）：  http://localhost:${PORT}
+  手机加入：          用手机扫大屏上的二维码（手机和 Mac 要连同一个 Wi-Fi）
+  手机地址：          ${urls().http}/p${httpsOn ? `\n  实时扫卡/喊招：    ${urls().https}/p  （第一次要在手机上点“继续访问”）` : ''}
+  贴纸打印：          http://localhost:${PORT}/print.html
+  技能设计：          ${claude ? 'Claude（' + MODEL + '）' : '关键词（要用 Claude：先 ant auth login 或设置 ANTHROPIC_API_KEY，再重启）'}
+`);
+});

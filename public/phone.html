@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07041a">
+<title>大招工坊 · 手机</title>
+<style>
+:root{color-scheme:dark;--bg:#07041a;--cy:#38e1ff;--mg:#ff3da5;--gd:#ffd600;--sc:#ff4d6d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--sc) 28%,#07041a),#07041a 70%) fixed;color:#fff;font:16px/1.5 "PingFang SC","Noto Sans SC",system-ui,sans-serif;min-height:100vh;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.wrap{max-width:520px;margin:0 auto;display:grid;gap:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header b{font-size:22px;font-weight:900;color:var(--sc);text-shadow:0 0 14px var(--sc)}
+header small{color:#cfc6ff;font-size:14px}
+.card{border:2px solid #ffffff26;border-radius:20px;background:#ffffff0d;padding:16px;display:grid;gap:12px}
+h1{margin:0;font-size:26px;line-height:1.2;font-weight:900;text-align:center}
+h2{margin:0;font-size:18px;font-weight:900;color:#cfc6ff}
+p{margin:0}
+.muted{color:#cfc6ff;font-size:14px}
+.btn{min-height:56px;border-radius:16px;border:0;font-weight:900;font-size:19px;padding:0 18px;background:var(--sc);color:#1a0533;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;text-decoration:none}
+.btn.ghost{background:#ffffff14;color:#fff;border:2px solid #ffffff40}
+.btn.small{min-height:44px;font-size:16px}
+.btn:disabled{opacity:.5}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sides .btn{min-height:120px;font-size:30px;flex-direction:column;gap:0}
+.sides .btn small{font-size:14px;font-weight:500}
+.btn:focus-visible,input:focus-visible,.el:focus-visible,.pick:focus-visible{outline:3px solid var(--gd);outline-offset:3px}
+.me{display:flex;align-items:center;gap:14px}
+.pic{width:84px;height:84px;flex:none;border-radius:50%;overflow:hidden;border:3px solid var(--sc);background:radial-gradient(#3b2a7a,#170d3d)}
+.pic img,.pic svg{width:100%;height:100%;object-fit:cover;display:block}
+.me b{font-size:26px;font-weight:900;display:block;line-height:1.2}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:3.5em 1fr 3em;gap:8px;align-items:center;font-size:14px;font-weight:900}
+.bar span:last-child{text-align:right}
+.bar i{display:block;height:12px;border-radius:6px;background:#ffffff1f;overflow:hidden}
+.bar i u{display:block;height:100%;background:var(--c);transition:width .6s}
+video,.shot{width:100%;border-radius:16px;background:#000;display:block;aspect-ratio:4/3;object-fit:cover}
+.scanbox{position:relative}
+.scanbox::after{content:"";position:absolute;inset:18%;border:3px solid var(--gd);border-radius:14px;box-shadow:0 0 0 999px #0007;pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pick{border:2px solid #ffffff30;border-radius:16px;background:#ffffff0d;padding:6px 4px 8px;display:grid;justify-items:center;font-weight:900;font-size:14px}
+.pick svg{width:64px;height:64px}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-height:52px;border-radius:14px;border:2px solid #ffffff40;background:#ffffff12;padding:0 14px;font-size:18px}
+.row .btn{width:auto}
+.els{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.el{width:48px;height:48px;border-radius:50%;border:2px solid color-mix(in srgb,var(--c) 70%,#fff);background:color-mix(in srgb,var(--c) 30%,#07041a);font-weight:900;font-size:20px}
+.el[aria-pressed=true]{background:var(--c);color:#1a0533;box-shadow:0 0 16px var(--c)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{min-height:46px;padding:0 16px;border-radius:23px;border:2px solid color-mix(in srgb,var(--c) 70%,transparent);background:color-mix(in srgb,var(--c) 18%,transparent);font-weight:900;font-size:16px}
+.turn{text-align:center;font-size:30px;font-weight:900;color:var(--gd);text-shadow:0 0 20px #ff9d00;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.6}}
+.mic{width:168px;height:168px;margin:6px auto;border-radius:50%;border:0;display:grid;place-items:center;background:radial-gradient(circle at 38% 32%,#fff,var(--gd) 30%,#ff7a00 75%,#b33a00);box-shadow:0 0 0 8px #07041a,0 0 0 13px var(--gd),0 0 60px #ff9d00;touch-action:none;-webkit-user-select:none;user-select:none}
+.mic svg{width:42%;height:42%;fill:#3a0e00}
+.mic.live{background:radial-gradient(circle at 38% 32%,#fff,var(--mg) 35%,#a3005e);animation:pulse 1s infinite}
+.mic.live svg{fill:#fff}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #07041a,0 0 0 22px var(--mg),0 0 80px var(--mg)}}
+.heard{text-align:center;font-size:24px;font-weight:900;min-height:1.5em}
+.wait{text-align:center;font-size:22px;font-weight:900;color:#cfc6ff;padding:18px 0}
+.msg{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:14px 16px;border-radius:14px;background:#1b0f3d;border:2px solid var(--gd);font-weight:900;text-align:center;z-index:9}
+.tip{font-size:13px;color:#a99fd6;text-align:center}
+.tip a{color:var(--cy)}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+details summary{cursor:pointer;color:#cfc6ff;font-weight:900}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><b id="sideT">大招工坊</b><small id="netT"></small></header>
+
+  <!-- 选红蓝 -->
+  <section id="vSide" hidden>
+    <h1>你是哪一方？</h1>
+    <div class="sides" style="margin-top:16px">
+      <button class="btn" style="--sc:#ff4d6d;background:#ff4d6d" data-side="red">红方<small>站左边</small></button>
+      <button class="btn" style="--sc:#38e1ff;background:#38e1ff" data-side="blue">蓝方<small>站右边</small></button>
+    </div>
+  </section>
+
+  <!-- 扫卡 -->
+  <section id="vScan" class="card" hidden>
+    <h1>扫你的卡片</h1>
+    <div class="scanbox" id="liveBox" hidden><video id="vid" playsinline muted></video></div>
+    <button class="btn" id="liveBtn" hidden>📷 打开摄像头扫卡</button>
+    <label class="btn file" id="shotBtn">📸 拍一张卡片<input type="file" accept="image/*" capture="environment" id="shot"></label>
+    <p class="muted" style="text-align:center">把卡上的二维码或条形码对准镜头</p>
+    <details><summary>手动输入卡号</summary><form class="row" id="codeF" style="margin-top:10px"><input id="codeI" placeholder="卡号" autocomplete="off" aria-label="卡号"><button class="btn small">确定</button></form></details>
+    <h2 style="margin-top:6px">没有卡？选一只小精灵</h2>
+    <div class="grid" id="picks"></div>
+  </section>
+
+  <!-- 新卡登记 -->
+  <section id="vReg" class="card" hidden>
+    <h1>新卡片！给它起个名字</h1>
+    <img class="shot" id="regImg" alt="卡片照片">
+    <label class="btn ghost small file">重新拍角色照片<input type="file" accept="image/*" capture="environment" id="reshot"></label>
+    <div class="row"><input id="regName" maxlength="8" placeholder="角色名字" aria-label="角色名字"></div>
+    <h2>它是什么属性？</h2>
+    <div class="els" id="regEl"></div>
+    <button class="btn" id="regGo">保存，就用它对战！</button>
+    <button class="btn ghost small" id="regCancel">算了，重新扫</button>
+  </section>
+
+  <!-- 我的卡 + 血量 -->
+  <section id="vMe" class="card" hidden>
+    <div class="me"><div class="pic" id="mePic"></div><div><b id="meName"></b><span class="muted" id="meEl"></span></div></div>
+    <div class="bars" id="bars" hidden>
+      <div class="bar" style="--c:#ff4d6d"><span>红方</span><i><u id="bR"></u></i><span id="hR"></span></div>
+      <div class="bar" style="--c:#38e1ff"><span>蓝方</span><i><u id="bB"></u></i><span id="hB"></span></div>
+    </div>
+  </section>
+
+  <!-- 等待 -->
+  <section id="vWait" hidden><p class="wait" id="waitT"></p><button class="btn ghost small" id="change">换一张卡</button></section>
+
+  <!-- 出招 -->
+  <section id="vCast" class="card" hidden>
+    <p class="turn">轮到你啦！</p>
+    <button class="mic" id="mic" aria-label="按住说出大招" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21h-3a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.08A7 7 0 0 0 19 11z"/></svg></button>
+    <p class="heard" id="heard"></p>
+    <form class="row" id="castF"><input id="castI" maxlength="40" autocomplete="off" placeholder="说出大招（点键盘上的🎤）" aria-label="大招"><button class="btn small">放！</button></form>
+    <h2>或者选一招</h2>
+    <div class="els" id="els"></div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <!-- 结束 -->
+  <section id="vOver" class="card" hidden>
+    <h1 id="overT"></h1>
+    <button class="btn" id="again">再来一局</button>
+    <button class="btn ghost small" id="change2">换一张卡</button>
+  </section>
+
+  <p class="tip" id="tip"></p>
+</div>
+<div class="msg" id="msg" hidden role="status"></div>
+<canvas id="work" hidden></canvas>
+<script src="/shared.js"></script>
+<script src="/vendor/zxing.js"></script>
+<script>
+{
+const {C,byId,draw,ELEM,CAT}=SHARED;
+const $=id=>document.getElementById(id);
+const SC={red:'#ff4d6d',blue:'#38e1ff'},SN={red:'红方',blue:'蓝方'};
+const q=new URLSearchParams(location.search);
+let side=q.get('side')||localStorage.getItem('dzgf.side');if(!SC[side])side=null;
+let G=null,pending=null,regPhoto=null,el='fire',regEl='fire',busy=false;
+const esc=s=>String(s).replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'}[c]));
+const toast=(t,ms=2600)=>{const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>m.hidden=true,ms)};
+const post=(p,b)=>fetch(p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({side,...b})}).then(r=>r.json()).catch(()=>({error:'连不上服务器，看看 Wi-Fi'}));
+const views=['vSide','vScan','vReg','vMe','vWait','vCast','vOver'];
+const show=(...ids)=>{for(const v of views)$(v).hidden=!ids.includes(v)};
+
+/* ---------- 扫码 ---------- */
+const reader=new ZXing.MultiFormatReader();
+{const F=ZXing.BarcodeFormat,h=new Map();h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.QR_CODE,F.CODE_128,F.CODE_39,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.DATA_MATRIX]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);reader.setHints(h)}
+const decodeCanvas=cv=>{try{const lum=new ZXing.HTMLCanvasElementLuminanceSource(cv);return reader.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum))).getText()}catch(e){return null}};
+const cardCode=t=>{const m=String(t).match(/\/c\/([^/?#]+)/);return m?decodeURIComponent(m[1]):String(t).trim()};
+const crop=(src,w,h,size=480)=>{const cv=document.createElement('canvas');cv.width=cv.height=size;const s=Math.min(w,h);cv.getContext('2d').drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,size,size);return cv.toDataURL('image/jpeg',.85)};
+const decodeImage=img=>{const cv=$('work'),x=cv.getContext('2d',{willReadFrequently:true});
+ for(const max of [1400,900,600]){const k=Math.min(1,max/Math.max(img.width,img.height));cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);x.drawImage(img,0,0,cv.width,cv.height);const t=decodeCanvas(cv);if(t)return t}
+ return null};
+const loadFile=f=>new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=URL.createObjectURL(f)});
+$('shot').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('正在认卡……',8000);
+ try{const img=await loadFile(f);const t=decodeImage(img);if(!t){toast('没认出来，再拍近一点、亮一点试试');return}got(cardCode(t),crop(img,img.width,img.height))}catch(err){toast('照片打不开，再拍一次吧')}});
+$('reshot').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const img=await loadFile(f);regPhoto=crop(img,img.width,img.height);$('regImg').src=regPhoto});
+$('codeF').addEventListener('submit',e=>{e.preventDefault();const v=$('codeI').value.trim();if(v){$('codeI').value='';got(v,null)}});
+
+let stream=null,scanT=null;
+const stopLive=()=>{clearInterval(scanT);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('liveBox').hidden=true;$('liveBtn').hidden=!canLive};
+const canLive=window.isSecureContext&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+$('liveBtn').addEventListener('click',async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false})}catch(e){toast('摄像头没打开，可以用「拍一张卡片」');return}
+ const v=$('vid');v.srcObject=stream;await v.play().catch(()=>{});$('liveBox').hidden=false;$('liveBtn').hidden=true;
+ const cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true});
+ scanT=setInterval(()=>{if(!v.videoWidth)return;const w=v.videoWidth,h=v.videoHeight,s=Math.min(w,h)*.8,k=Math.min(1,720/s);cv.width=cv.height=Math.round(s*k);x.drawImage(v,(w-s)/2,(h-s)/2,s,s,0,0,cv.width,cv.height);
+  const t=decodeCanvas(cv);if(t){navigator.vibrate&&navigator.vibrate(80);const photo=crop(v,w,h);stopLive();got(cardCode(t),photo)}},220)});
+
+const got=async(code,photo)=>{const r=await post('/api/scan',{code});if(r.error){toast(r.error);return}
+ if(r.unknown){pending=code;regPhoto=photo;$('regImg').src=photo||'';$('regImg').hidden=!photo;$('regName').value='';show('vReg');toast('这是一张新卡片！',1800);return}
+ toast(`读到啦：${r.card.name}`,1800)};
+
+/* ---------- 登记新卡 ---------- */
+const elBtns=(box,cur,fn)=>{box.innerHTML=Object.entries(ELEM).map(([k,v])=>`<button class="el" type="button" data-e="${k}" style="--c:${v.c[0]}" aria-pressed="${k===cur}">${v.n}</button>`).join('');
+ box.onclick=e=>{const b=e.target.closest('.el');if(!b)return;for(const x of box.children)x.setAttribute('aria-pressed',x===b);fn(b.dataset.e)}};
+elBtns($('regEl'),regEl,e=>regEl=e);
+$('regGo').addEventListener('click',async()=>{const name=$('regName').value.trim();if(!name){toast('先给它起个名字吧');$('regName').focus();return}
+ $('regGo').disabled=true;const r=await post('/api/register',{code:pending,name,element:regEl,img:regPhoto});$('regGo').disabled=false;
+ if(r.error){toast(r.error);return}pending=null;toast(`${r.card.name} 登记好啦！`,1800)});
+$('regCancel').addEventListener('click',()=>{pending=null;render()});
+
+/* ---------- 内置小精灵 ---------- */
+$('picks').innerHTML=C.map(c=>`<button class="pick" data-id="${c.id}">${draw(c)}${c.name}</button>`).join('');
+$('picks').addEventListener('click',async e=>{const b=e.target.closest('.pick');if(!b)return;const r=await post('/api/pick',{builtin:b.dataset.id});if(r.error)toast(r.error)});
+
+/* ---------- 出招 ---------- */
+const castNow=async b=>{if(busy)return;busy=true;const r=await post('/api/cast',b);busy=false;if(r.error)toast(r.error);else{toast(`发射：${r.name}！看大屏幕！`,2400);navigator.vibrate&&navigator.vibrate([60,40,120])}};
+$('castF').addEventListener('submit',e=>{e.preventDefault();const v=$('castI').value.trim();if(!v)return;$('castI').value='';$('castI').blur();$('heard').textContent=`「${v}」`;castNow({text:v})});
+const renderChips=()=>{$('chips').innerHTML=CAT.map((c,i)=>c[0]===el?`<button class="chip" data-i="${i}" style="--c:${ELEM[c[0]].c[1]}">${c[1]}</button>`:'').join('')};
+const setEl=e=>{el=e;elBtns($('els'),el,x=>{el=x;renderChips()});renderChips()};setEl(el);let elFor='';
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)castNow({cat:+b.dataset.i})});
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,heard='',live=false;
+if(SR&&window.isSecureContext){$('mic').hidden=false;$('castI').placeholder='或者打字';
+ const start=e=>{e.preventDefault();if(live||busy)return;heard='';rec=new SR();rec.lang='zh-CN';rec.interimResults=true;rec.continuous=true;
+  rec.onresult=ev=>{let f='',p='';for(const r of ev.results)(r.isFinal?(f+=r[0].transcript):(p+=r[0].transcript));heard=f+p;$('heard').textContent=heard?`「${heard}」`:''};
+  rec.onerror=ev=>{if(ev.error==='not-allowed')toast('麦克风没打开，可以打字或选一招')};
+  rec.onend=()=>{const was=live;live=false;$('mic').classList.remove('live');const t=heard.trim();if(was&&t)castNow({text:t});else if(was)$('heard').textContent='没听清，再按住说一次'};
+  try{rec.start();live=true;$('mic').classList.add('live');$('heard').textContent='我在听……';navigator.vibrate&&navigator.vibrate(30)}catch(err){toast('麦克风暂时用不了')}};
+ const stop=e=>{e.preventDefault();if(rec&&live)setTimeout(()=>{try{rec.stop()}catch(err){}},350)};
+ $('mic').addEventListener('pointerdown',start);for(const ev of ['pointerup','pointercancel','pointerleave'])$('mic').addEventListener(ev,stop);
+ $('mic').addEventListener('contextmenu',e=>e.preventDefault())}
+
+/* ---------- 其他按钮 ---------- */
+document.querySelectorAll('[data-side]').forEach(b=>b.addEventListener('click',()=>choose(b.dataset.side)));
+const leave=async()=>{await post('/api/leave',{});stopLive()};
+$('change').addEventListener('click',leave);$('change2').addEventListener('click',leave);
+$('again').addEventListener('click',()=>post('/api/again',{}));
+
+/* ---------- 画面 ---------- */
+const meCard=()=>G&&side&&G.card[side];
+let lastTurn=null;
+const render=()=>{if(!side){show('vSide');return}
+ const me=meCard();document.documentElement.style.setProperty('--sc',SC[side]);$('sideT').textContent=SN[side];
+ if(!G)return;
+ if(!me){stopLive();show(pending?'vReg':'vScan');if(!stream)$('liveBtn').hidden=!canLive;return}
+ if(pending)pending=null;
+ $('mePic').innerHTML=me.builtin?draw(byId(me.builtin)):me.img?`<img src="${esc(me.img)}" alt="">`:'';
+ if(elFor!==me.name+me.element&&ELEM[me.element]){elFor=me.name+me.element;setEl(me.element)}
+ $('meName').textContent=me.name;$('meEl').textContent=ELEM[me.element]?ELEM[me.element].n+'属性':'';
+ const bat=G.phase!=='lobby';$('bars').hidden=!bat;
+ if(bat)for(const [s,k] of [['red','R'],['blue','B']]){$('b'+k).style.width=G.hp[s]/G.max*100+'%';$('h'+k).textContent=G.hp[s]}
+ if(G.phase==='lobby'){show('vMe','vWait');$('change').hidden=false;$('waitT').textContent=G.card[side==='red'?'blue':'red']?'马上开始……':'等对手扫卡……';return}
+ if(G.phase==='over'){show('vMe','vOver');$('overT').textContent=G.winner===side?'你赢啦！🎉':'差一点点！再来一局吧';return}
+ const mine=G.turn===side&&!G.busy;
+ if(mine){show('vMe','vCast');if(lastTurn!==G.turn+G.hp.red+G.hp.blue){navigator.vibrate&&navigator.vibrate([100,60,100]);$('heard').textContent=''}}
+ else{show('vMe','vWait');$('waitT').textContent=G.busy?(G.busy.side===side?'大招发射中！快看大屏幕！':'对手在放大招，快看大屏幕！'):'等对手出招……'}
+ $('change').hidden=true;lastTurn=G.turn+G.hp.red+G.hp.blue};
+
+let es=null;
+const connect=()=>{if(es)es.close();es=new EventSource(`/events?role=phone&side=${side}`);
+ es.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){G=m;render()}};
+ es.onopen=()=>{$('netT').textContent='已连接'};es.onerror=()=>{$('netT').textContent='重连中……'}};
+const choose=s=>{side=s;localStorage.setItem('dzgf.side',s);document.cookie=`side=${s};path=/;max-age=31536000`;history.replaceState(null,'',`/p?side=${s}`);connect();render()};
+
+fetch('/api/info').then(r=>r.json()).then(j=>{if(!window.isSecureContext&&j.urls.https)$('tip').innerHTML=`想用大麦克风和实时扫卡？<a href="${esc(j.urls.https)}/p${side?'?side='+side:''}">打开安全连接</a>（第一次要点“继续访问”）`});
+if(side){choose(side);const code=q.get('code');if(code)setTimeout(()=>got(code,null),300)}else render();
+}
+</script>
+</body>
+</html>

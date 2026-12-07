@@ -1,0 +1,15 @@
+{
+  "name": "beibei-pocket",
+  "version": "1.0.0",
+  "private": true,
+  "description": "大招工坊：家庭对战，手机扫卡、喊出大招，大屏放特效",
+  "scripts": { "start": "node server.mjs" },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@zxing/library": "^0.21.3",
+    "qrcode": "^1.5.4"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

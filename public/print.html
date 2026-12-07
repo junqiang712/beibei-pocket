@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大招工坊 · 卡片贴纸</title>
+<style>
+body{margin:0;font:15px/1.5 "PingFang SC","Noto Sans SC",system-ui,sans-serif;color:#1a0533;background:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 24px;background:#f4f0ff}
+.bar input{width:7em;font:inherit;padding:6px 8px}
+.bar button{font:inherit;font-weight:900;padding:8px 16px;border-radius:10px;border:0;background:#ff4d6d;color:#fff;cursor:pointer}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,38mm);gap:4mm;padding:10mm}
+.st{width:38mm;border:1px dashed #999;border-radius:3mm;padding:2mm;text-align:center;break-inside:avoid}
+.st img{width:32mm;height:32mm;display:block;margin:0 auto}
+.st b{font-size:11pt}
+@media print{.bar{display:none}.sheet{padding:0}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <span>贴纸编号从</span><input id="from" type="number" value="1" min="1" aria-label="起始编号"><span>到</span><input id="to" type="number" value="24" min="1" aria-label="结束编号">
+  <button id="make">生成</button><button id="print">打印</button>
+  <span>贴在没有二维码的卡片背面。手机扫一下（自带相机或游戏里都行）就能登记成对战角色。</span>
+</div>
+<div class="sheet" id="sheet"></div>
+<script>
+const make=async()=>{const info=await fetch('/api/info').then(r=>r.json());const a=Math.max(1,+from.value||1),b=Math.min(a+199,Math.max(a,+to.value||a));
+ sheet.innerHTML='';for(let i=a;i<=b;i++){const code='BB'+String(i).padStart(3,'0');const d=document.createElement('div');d.className='st';
+  d.innerHTML=`<img alt="${code}" src="/api/qr?text=${encodeURIComponent(info.urls.http+'/c/'+code)}"><b>${code}</b>`;sheet.appendChild(d)}};
+document.getElementById('make').onclick=make;document.getElementById('print').onclick=()=>print();make();
+</script>
+</body>
+</html>
