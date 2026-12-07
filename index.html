@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>贝贝口袋卡片机</title>
+<meta name="claude:search" content="一款两人同屏的街机风格卡片对战网页游戏，适合家人在电脑大屏上一起玩。左右两位玩家各有自己的卡片盒，用键盘或鼠标选一张原创小精灵卡，轮流在指针走到红色时出招，赢的人得到一张奖励新卡。画面是一台游戏机，屏幕里是有超级树和城市天际线的花园。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a two-player family toy, loud and cheerful
+   IDEA a wide mall card-arcade cabinet with a red player station, a blue player station and one shared screen
+   PICTURE the shared screen: a garden with supertrees and skyline, two original creatures facing each other
+   COLOUR sunny yellow ground (deep plum at night), player red and player blue, gold buttons, fire/water/grass cards
+   TYPE ZCOOL KuaiLe for display + Noto Sans SC
+   LAYOUT big monitor: red station | screen | blue station, all in one viewport, sized in rem off the width; under 1100px the screen goes on top */
+:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#1f1535);--ink:light-dark(#2a1a0e,#fff4dc);--panel:light-dark(#fff8e6,#2d2048);--soft:light-dark(#5a4630,#cbbde6);--line:#1b1030;--gold:#ffc928;--fire:#ff6a1f;--water:#1f8fe5;--grass:#2fae55;--r:#e0283c;--b:#1f6fe5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:clamp(15px,.84vw,24px)}
+html,body{margin:0}
+body{background:var(--bg);background-image:radial-gradient(color-mix(in srgb,var(--ink) 9%,transparent) 2px,transparent 2.6px);background-size:24px 24px;color:var(--ink);font:1rem/1.5 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit;color:inherit}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:1.2rem;padding:1rem 1.6rem .8rem;max-width:2400px;margin:0 auto}
+h1{margin:0;background:#1b0f2e;border:4px solid var(--line);border-radius:18px;text-align:center;padding:.45rem 1.6rem .4rem;font:400 2.7rem/1.05 "ZCOOL KuaiLe",sans-serif;color:var(--gold);text-shadow:0 3px 0 #c81d33;white-space:nowrap}
+.lights{display:block;height:10px;margin:.35rem auto 0;width:86%;background:radial-gradient(circle,#fff6a8 2.5px,transparent 3.5px) 0 0/18px 10px}
+.sc{display:flex;align-items:center;gap:.8rem}
+.sc.s2{justify-content:flex-end}
+.sc b{display:grid;place-items:center;min-width:3.6rem;height:3.6rem;padding:0 .5rem;border-radius:1.8rem;border:4px solid var(--line);color:#fff;font:900 2rem "Noto Sans SC",sans-serif;box-shadow:0 5px 0 var(--line)}
+.s1 b{background:var(--r)}.s2 b{background:var(--b)}
+.sc label{font-size:.9rem;font-weight:700;color:var(--soft)}
+.sc input{width:8.5em;min-height:44px;font-size:1.2rem;font-weight:900;border:3px solid var(--line);border-radius:12px;padding:.2em .6em;background:var(--panel)}
+.sc input:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.arena{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr) minmax(0,1fr);gap:1.3rem;padding:0 1.6rem 1.6rem;max-width:2400px;margin:0 auto;align-items:stretch}
+.pl{border:4px solid var(--line);border-radius:26px;padding:1rem;background:var(--pc);box-shadow:0 8px 0 var(--line);display:flex;flex-direction:column;gap:.8rem;color:#fff;transition:box-shadow .25s}
+.p1{--pc:var(--r)}.p2{--pc:var(--b)}
+.pl.turn{box-shadow:0 8px 0 var(--line),0 0 0 7px #fff36b}
+.pl h2{margin:0;font:400 1.9rem/1.1 "ZCOOL KuaiLe",sans-serif;text-shadow:0 2px 0 #0005}
+.pl .st2{margin:0;font-weight:700;font-size:1rem}
+.tray{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-content:start;overflow-y:auto;max-height:52vh;padding:1rem .6rem;background:#0003;border-radius:16px;border:3px solid #0004}
+.tray.lock{pointer-events:none}
+.tray.lock .card:not(.sel){opacity:.3}
+.slot{height:4.2rem;background:#1b0f2e;border:3px solid var(--line);border-radius:12px;position:relative;overflow:hidden;display:grid;place-items:center;color:#b6a9dc;font-size:.9rem;font-weight:700;flex:none}
+.slot::before{content:"";position:absolute;left:8%;right:8%;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:#000;box-shadow:0 0 0 2px #3a2a5e}
+.slot b{position:relative;top:1.1rem;font-weight:700}
+.slot.on::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#5effa0aa,transparent);animation:sweep .9s}
+.ghost{position:absolute;left:50%;top:50%;height:3rem;aspect-ratio:5/7;border-radius:5px;border:2px solid #fff;background:var(--tc);z-index:1;animation:swipe .9s ease-in-out forwards}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;align-items:center;margin-top:auto;transition:opacity .25s}
+.pl.wait .ctl{opacity:.4}
+.meter{position:relative;height:2.4rem;border:3px solid var(--line);border-radius:1.2rem;background:linear-gradient(90deg,#6c6488 0 30%,var(--gold) 30% 44%,#ff3d55 44% 56%,var(--gold) 56% 70%,#6c6488 70%);overflow:hidden}
+.p1 .meter{box-shadow:inset 0 0 0 2px #fff4}
+.nd{position:absolute;top:0;bottom:0;left:0;width:10px;margin-left:-5px;background:#fff;border:2px solid var(--line);border-radius:4px}
+.ml{display:grid;grid-template-columns:30fr 14fr 12fr 14fr 30fr;margin-top:.25rem;font-size:.85rem;font-weight:700;text-align:center;white-space:nowrap}
+.ml span:nth-child(3){color:#fff36b}
+.big{width:6.6rem;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff1a0,var(--gold) 45%,#d99a00);border:4px solid var(--line);box-shadow:0 8px 0 #7a4b00,0 8px 0 3px var(--line);font:400 1.7rem/1 "ZCOOL KuaiLe";color:#3a1a00;cursor:pointer;transition:transform .08s,box-shadow .08s;display:grid;place-content:center;gap:.25rem}
+.big small{font:900 .8rem "Noto Sans SC",sans-serif}
+.big:active:not(:disabled),.big.press{transform:translateY(6px);box-shadow:0 2px 0 #7a4b00,0 2px 0 3px var(--line)}
+.big:disabled{filter:grayscale(.7);opacity:.7;cursor:default}
+.big:focus-visible,.sm:focus-visible,.card:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.keys{margin:0;font-weight:700;font-size:.95rem}
+kbd{display:inline-block;min-width:1.9em;padding:0 .4em;border:2px solid var(--line);border-bottom-width:4px;border-radius:7px;background:#fff;color:var(--line);font:900 .95rem/1.5 "Noto Sans SC",sans-serif;text-align:center}
+.stage{display:flex;flex-direction:column;gap:1rem}
+.bezel{background:#14101f;border:4px solid var(--line);border-radius:24px;padding:.8rem;box-shadow:0 8px 0 var(--line)}
+.scr{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#9fdcff}
+.scr>svg{position:absolute;inset:0;width:100%;height:100%}
+.spr{position:absolute;bottom:7%;width:29%;aspect-ratio:1;z-index:1;transition:transform .35s,opacity .35s}
+.spr svg{width:100%;height:100%;display:block;position:relative}
+.spr::before{content:"";position:absolute;left:4%;right:4%;bottom:-3%;height:20%;border-radius:50%;background:radial-gradient(#a6ec7f,#4aa63c);border:2px solid #2f7a2a}
+#s1{left:9%}#s2{right:9%}
+#s2 svg{transform:scaleX(-1)}
+.empty{display:grid;place-items:center;height:100%}
+.empty span{width:44%;aspect-ratio:5/7;border:5px dashed #fff;border-radius:12px;display:grid;place-items:center;text-align:center;color:#fff;font:400 1.7rem/1.2 "ZCOOL KuaiLe";text-shadow:0 2px 0 #0006;background:#ffffff38;animation:blink 1.2s infinite}
+.ready span{animation:none;background:#5effa066}
+.hud{position:absolute;top:4%;width:36%;background:#fffdf3;border:4px solid var(--line);border-radius:14px;padding:.4rem .9rem .6rem;color:var(--line);z-index:2;font-weight:900;font-size:1.25rem}
+.hud.l{left:3%;border-left:12px solid var(--r)}.hud.r{right:3%;border-right:12px solid var(--b)}
+.hud div{display:flex;justify-content:space-between;align-items:center;gap:.5rem;white-space:nowrap}
+.hud small{font-size:.95rem;font-weight:700}
+.hud[hidden]{display:none}
+.hp{height:.9rem;background:#e4ddd0;border-radius:8px;overflow:hidden;margin-top:.3rem;border:2px solid var(--line)}
+.hp i{display:block;height:100%;background:#3ccb5a;transition:width .5s,background .5s}
+.hp i.low{background:#ff4d4d}
+.vs{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:400 5rem "ZCOOL KuaiLe";color:#ffe14d;-webkit-text-stroke:4px var(--line);paint-order:stroke;z-index:1;pointer-events:none}
+.dmg{position:absolute;z-index:3;left:50%;top:8%;font:400 2.8rem "ZCOOL KuaiLe";color:#ffe14d;-webkit-text-stroke:3px var(--line);paint-order:stroke;pointer-events:none;animation:rise .9s forwards;white-space:nowrap}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;align-items:stretch}
+.msg{min-height:3.4em;background:#fffbe8;color:var(--line);border:4px solid var(--line);border-radius:16px;padding:.6rem 1.1rem;font-weight:900;font-size:1.35rem;line-height:1.4;display:flex;align-items:center}
+.sm{min-height:44px;padding:0 1.1rem;border-radius:22px;border:3px solid var(--line);background:var(--gold);color:#3a1a00;font-weight:900;cursor:pointer;white-space:nowrap}
+.panel{background:var(--panel);border:4px solid var(--line);border-radius:22px;padding:.9rem 1.1rem 1rem;box-shadow:0 6px 0 var(--line)}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.panel h2{margin:0;font:400 1.6rem/1.1 "ZCOOL KuaiLe",sans-serif}
+.chart{display:flex;flex-wrap:wrap;gap:.5rem;font-weight:900;font-size:.95rem}
+.chip{display:inline-flex;align-items:center;gap:.25rem;padding:.15rem .7rem .15rem .4rem;border-radius:1rem;border:2px solid var(--line);color:#fff;background:var(--tc)}
+.album{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.6rem;margin-top:.7rem}
+.al{background:color-mix(in srgb,var(--panel) 70%,var(--bg));border:2px solid var(--line);border-radius:12px;padding:.35rem;text-align:center;font-weight:900;font-size:.9rem;line-height:1.3}
+.al.no .art svg{filter:brightness(0);opacity:.28}
+.al.no{color:var(--soft)}
+.own{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem;margin-top:.2rem;min-height:1.3rem}
+.own i{font-style:normal;color:#fff;border-radius:.6rem;padding:0 .35rem;font-size:.8rem;border:2px solid var(--line);white-space:nowrap}
+.own .o1{background:var(--r)}.own .o2{background:var(--b)}
+.card{position:relative;display:flex;flex-direction:column;gap:.25rem;padding:.45rem;border:3px solid var(--line);border-radius:14px;background:var(--tc);color:#fff;text-align:left;cursor:pointer;box-shadow:0 5px 0 var(--line);transition:transform .15s}
+.card:hover{transform:translateY(-4px) rotate(-1deg)}
+.card.sel{outline:5px solid #fff36b;outline-offset:3px;transform:translateY(-4px)}
+.t-fire{--tc:var(--fire)}.t-water{--tc:var(--water)}.t-grass{--tc:var(--grass)}
+.ct{display:flex;justify-content:space-between;align-items:center;gap:.25rem;font-weight:900;font-size:1.05rem;text-shadow:0 1px 0 #0005;white-space:nowrap}
+.ct i{display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;background:#fff;color:var(--tc);border:2px solid var(--line);flex:none}
+.art{display:block;aspect-ratio:1;border-radius:9px;background:radial-gradient(circle at 50% 38%,#fff,#fff6d6 55%,#ffe08a);border:2px solid var(--line)}
+.art svg{width:100%;height:100%;display:block}
+.st{display:flex;justify-content:space-between;gap:.3rem;font-size:.85rem;font-weight:700;white-space:nowrap}
+.stars{color:#fff36b;font-size:1rem;letter-spacing:2px;text-shadow:0 1px 0 #0007;line-height:1}
+.card em{position:absolute;top:-.8rem;right:-.5rem;background:var(--gold);color:#3a1a00;border:2px solid var(--line);border-radius:12px;padding:0 .5rem;font-style:normal;font-weight:900;font-size:.9rem}
+.card.big2{width:min(17rem,72vw);cursor:default}
+.card.big2 .ct{font-size:1.5rem}
+.card.big2 .st,.card.big2 .stars{font-size:1.05rem}
+.modal{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#140a28c0;padding:16px}
+.modal[hidden]{display:none}
+.mbox{display:grid;justify-items:center;gap:1rem;animation:pop .5s}
+.mbox h3{margin:0;font:400 3.6rem/1.1 "ZCOOL KuaiLe";color:var(--gold);text-shadow:0 4px 0 #c81d33,0 0 22px #ffd84d;text-align:center}
+.mbox p{margin:0;color:#fff;font-weight:700;font-size:1.2rem;text-align:center;max-width:32rem}
+.spr.in{animation:pop .45s}
+.spr.hit{animation:shake .4s}
+.spr.lr{animation:lunR .35s}
+.spr.ll{animation:lunL .35s}
+.spr.tired{opacity:.3;transform:translateY(8%) rotate(8deg)}
+@keyframes blink{50%{opacity:.55}}
+@keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
+@keyframes shake{20%{transform:translateX(-9%)}40%{transform:translateX(9%)}60%{transform:translateX(-5%)}80%{transform:translateX(5%)}}
+@keyframes lunR{50%{transform:translate(60%,-8%)}}
+@keyframes lunL{50%{transform:translate(-60%,-8%)}}
+@keyframes rise{0%{transform:translate(-50%,10px);opacity:0}20%{opacity:1}100%{transform:translate(-50%,-60px);opacity:0}}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes swipe{from{transform:translate(-420%,-50%)}45%,55%{transform:translate(-50%,-50%)}to{transform:translate(420%,-50%)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}.empty span{animation:none}}
+@media(max-width:1100px){html{font-size:15px}.arena{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stage{grid-column:1/-1;order:-1}.album{grid-template-columns:repeat(5,minmax(0,1fr))}.tray{max-height:none}}
+@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.top h1{grid-column:1/-1;order:-1;font-size:2rem;white-space:normal}.arena{grid-template-columns:minmax(0,1fr);padding:0 16px 24px}.top{padding:16px}.hud{font-size:.85rem;width:42%}.dmg{font-size:1.8rem}.vs{font-size:2.6rem}.album{grid-template-columns:repeat(3,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr)}.msg{font-size:1.05rem}.empty span{font-size:1rem}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="shine" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc8ff"/><stop offset="1" stop-color="#dff6ff"/></linearGradient>
+</defs></svg>
+
+<header class="top">
+  <div class="sc s1"><b id="w1" aria-label="红方胜场">0</b><div><label for="n1">红方玩家</label><br><input id="n1" maxlength="8" autocomplete="off"></div></div>
+  <h1>贝贝口袋卡片机<span class="lights"></span></h1>
+  <div class="sc s2"><div><label for="n2">蓝方玩家</label><br><input id="n2" maxlength="8" autocomplete="off"></div><b id="w2" aria-label="蓝方胜场">0</b></div>
+</header>
+
+<main class="arena">
+  <section class="pl p1" id="P1" aria-label="红方">
+    <h2 id="h1n"></h2>
+    <p class="st2" id="st1"></p>
+    <div class="tray" id="tray1"></div>
+    <div class="slot" id="slot1"><b>扫描槽</b></div>
+    <div class="ctl">
+      <div><div class="meter"><span class="nd" id="nd1"></span></div><div class="ml" aria-hidden="true"><span>弱</span><span>好</span><span>超强</span><span>好</span><span>弱</span></div></div>
+      <button class="big" id="go1"><span id="gl1">确定</span><small>F 键</small></button>
+    </div>
+    <p class="keys"><kbd>A</kbd> <kbd>D</kbd> 选卡　<kbd>F</kbd> 确定 / 出招</p>
+  </section>
+
+  <section class="stage">
+    <div class="bezel">
+      <div class="scr">
+        <svg id="bg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+        <div class="hud l" id="hud1" hidden><div><span id="hn1"></span><small id="ht1"></small></div><div class="hp"><i id="hp1"></i></div></div>
+        <div class="hud r" id="hud2" hidden><div><span id="hn2"></span><small id="ht2"></small></div><div class="hp"><i id="hp2"></i></div></div>
+        <div class="vs" aria-hidden="true">VS</div>
+        <div class="spr" id="s1"></div>
+        <div class="spr" id="s2"></div>
+      </div>
+    </div>
+    <div class="row"><div class="msg" id="msg" aria-live="polite"></div><button class="sm" id="snd" aria-pressed="true">声音：开</button></div>
+    <div class="panel">
+      <div class="ph"><h2>小精灵图鉴</h2><div class="chart" id="chart"></div></div>
+      <div class="album" id="album"></div>
+    </div>
+  </section>
+
+  <section class="pl p2" id="P2" aria-label="蓝方">
+    <h2 id="h2n"></h2>
+    <p class="st2" id="st2"></p>
+    <div class="tray" id="tray2"></div>
+    <div class="slot" id="slot2"><b>扫描槽</b></div>
+    <div class="ctl">
+      <div><div class="meter"><span class="nd" id="nd2"></span></div><div class="ml" aria-hidden="true"><span>弱</span><span>好</span><span>超强</span><span>好</span><span>弱</span></div></div>
+      <button class="big" id="go2"><span id="gl2">确定</span><small>J 键</small></button>
+    </div>
+    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> 选卡　<kbd>J</kbd> 确定 / 出招</p>
+  </section>
+</main>
+
+<div class="modal" id="mod" hidden role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="mbox"><h3 id="mt"></h3><p id="mp"></p><div id="mcard"></div><button class="sm" id="mok">再来一局</button></div>
+</div>
+
+<script>
+{
+const T={fire:{n:'火',beats:'grass'},water:{n:'水',beats:'fire'},grass:{n:'草',beats:'water'}};
+const ICO={fire:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/>',water:'<path d="M12 2c3 5 7 9 7 13a7 7 0 0 1-14 0c0-4 4-8 7-13z"/>',grass:'<path d="M4 20C4 9 11 4 20 4c0 9-5 16-16 16z"/><path d="M6 18 14 10" stroke="#fff" stroke-width="2"/>'};
+const ico=(t,s)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor" aria-hidden="true">${ICO[t]}</svg>`;
+const C=[
+ {id:'otter',name:'水獭宝',type:'water',star:1,hp:90,atk:22,body:'#a5744f',belly:'#f3dcc0',dark:'#6b4529',desc:'喜欢在河边排队散步。'},
+ {id:'frog',name:'雨林蛙',type:'water',star:1,hp:80,atk:20,body:'#3fbfa8',belly:'#e9fbe0',dark:'#1f7d6c',eyes:[44,44,76,44,6],desc:'一下雨就呱呱唱歌。'},
+ {id:'turtle',name:'浪浪龟',type:'water',star:2,hp:120,atk:24,body:'#7fd0c8',belly:'#fff3c4',dark:'#2b7f86',desc:'背着一片小海浪。'},
+ {id:'satay',name:'沙爹火',type:'fire',star:1,hp:85,atk:24,body:'#ff9a3c',belly:'#ffe1a8',dark:'#b8551a',desc:'闻起来香喷喷的小火苗。'},
+ {id:'crab',name:'辣椒蟹',type:'fire',star:2,hp:100,atk:28,body:'#ef3b2c',belly:'#ffb199',dark:'#9c1c12',shape:[38,28],eyes:[48,38,72,38,5],ring:1,desc:'钳子红红的，脾气辣辣的。'},
+ {id:'hornbill',name:'犀鸟噗',type:'fire',star:3,hp:110,atk:32,body:'#3a3448',belly:'#fff4e0',dark:'#1c1826',ring:1,desc:'头上顶着一顶金色头盔。'},
+ {id:'durian',name:'榴莲刺刺',type:'grass',star:2,hp:115,atk:25,body:'#b5c93a',belly:'#fff1a6',dark:'#6f7d16',desc:'外面扎扎的，里面软软的。'},
+ {id:'orchid',name:'兰兰',type:'grass',star:1,hp:80,atk:21,body:'#c77dd8',belly:'#fbe3ff',dark:'#7d3f91',desc:'紫色花瓣是它的小裙子。'},
+ {id:'pandan',name:'斑斓兔',type:'grass',star:3,hp:105,atk:30,body:'#6fcf5a',belly:'#f4ffe0',dark:'#2f8a2b',desc:'跳起来有斑斓糕的香味。'}
+];
+const byId=id=>C.find(c=>c.id===id);
+const mir=s=>`<g transform="translate(120 0) scale(-1 1)">${s}</g>`;
+const F={
+ otter:c=>[`<path d="M84 94Q114 98 112 70Q106 88 86 84z" fill="${c.dark}"/><circle cx="35" cy="47" r="9" fill="${c.dark}"/><circle cx="85" cy="47" r="9" fill="${c.dark}"/>`,`<ellipse cx="60" cy="78" rx="14" ry="9" fill="${c.belly}"/><ellipse cx="60" cy="74" rx="5" ry="3.5" fill="#2a1a12"/><path d="M45 77h-12M45 81l-11 3M75 77h12M75 81l11 3" stroke="#2a1a12" stroke-width="1.6" stroke-linecap="round"/>`],
+ frog:c=>[`<circle cx="44" cy="46" r="15" fill="${c.body}"/><circle cx="76" cy="46" r="15" fill="${c.body}"/>`,`<circle cx="44" cy="44" r="10" fill="#fff"/><circle cx="76" cy="44" r="10" fill="#fff"/><circle cx="34" cy="66" r="4" fill="${c.dark}" opacity=".5"/><circle cx="88" cy="70" r="5" fill="${c.dark}" opacity=".5"/><circle cx="80" cy="58" r="3" fill="${c.dark}" opacity=".5"/>`],
+ turtle:c=>{const fl=`<ellipse cx="20" cy="86" rx="15" ry="7" fill="${c.body}" transform="rotate(-25 20 86)"/>`;return[`${fl}${mir(fl)}<ellipse cx="60" cy="68" rx="46" ry="38" fill="${c.dark}"/><path d="M60 32l12 7v12l-12 7-12-7V39zM18 62l12 4v14M102 62l-12 4v14" stroke="#9fe3dc" stroke-width="3" fill="none"/>`,`<path d="M43 47q8.5-10 17 0t17 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`]},
+ satay:c=>[`<path d="M16 114L106 16" stroke="#c48a4a" stroke-width="5" stroke-linecap="round"/><path d="M60 2C72 16 82 24 76 42C70 32 64 34 64 42C58 30 48 32 50 44C38 34 44 16 60 2z" fill="#ffd23f" stroke="${c.dark}" stroke-width="2"/><path d="M27 70Q18 60 24 50Q28 60 32 58zM93 70Q102 60 96 50Q92 60 88 58z" fill="#ffd23f"/>`,`<path d="M40 96l6-5M74 96l6-5" stroke="${c.dark}" stroke-width="3" stroke-linecap="round"/>`],
+ crab:c=>{const cl=`<path d="M26 70Q6 64 8 44Q12 30 26 34L19 45Q27 48 32 41Q38 58 26 70z" fill="${c.body}" stroke="${c.dark}" stroke-width="3"/><path d="M28 88l-14 8M30 94l-10 12" stroke="${c.dark}" stroke-width="4" stroke-linecap="round"/>`;return[`${cl}${mir(cl)}<path d="M48 56V38M72 56V38" stroke="${c.dark}" stroke-width="4"/><path d="M60 46q-3-10 4-14" stroke="#2fae55" stroke-width="4" fill="none" stroke-linecap="round"/>`,'']},
+ hornbill:c=>{const w=`<ellipse cx="26" cy="78" rx="12" ry="24" fill="${c.dark}" transform="rotate(18 26 78)"/>`;return[`${w}${mir(w)}<path d="M50 102l-6 12h32l-6-12z" fill="#fff"/>`,`<path d="M58 70Q86 68 96 92Q78 84 58 82z" fill="#ffb21f" stroke="#b05e00" stroke-width="2"/><path d="M44 50Q58 24 84 36Q70 38 62 52z" fill="#ff8a1f" stroke="#b05e00" stroke-width="2"/>`]},
+ durian:c=>{let s='';const P=(r1,r2,t)=>`${(60+r1*Math.cos(t)).toFixed(1)},${(72+r2*Math.sin(t)).toFixed(1)}`;for(let i=0;i<16;i++){const a=i/16*Math.PI*2;if(Math.sin(a)>.7)continue;s+=`<polygon points="${P(33,31,a-.19)} ${P(47,45,a)} ${P(33,31,a+.19)}"/>`}return[`<g fill="${c.dark}">${s}</g>`,`<path d="M60 42q-2-10 5-16" stroke="#6b4a1a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M65 27q8-6 14 0q-8 5-14 0z" fill="#2f8a2b"/>`]},
+ orchid:c=>{let s='';for(const a of [-72,-36,0,36,72])s+=`<ellipse cx="60" cy="20" rx="10" ry="19" transform="rotate(${a} 60 46)"/>`;return[`<g fill="#ecb2f7" stroke="${c.dark}" stroke-width="2">${s}</g>`,`<circle cx="60" cy="42" r="6" fill="#ffd23f" stroke="${c.dark}" stroke-width="2"/>`]},
+ pandan:c=>{const e=`<ellipse cx="44" cy="24" rx="9" ry="24" fill="${c.body}" transform="rotate(-12 44 32)"/><ellipse cx="44" cy="26" rx="4" ry="16" fill="${c.belly}" transform="rotate(-12 44 32)"/>`;return[`${e}${mir(e)}`,`<path d="M58 44Q70 28 86 30Q74 46 58 44z" fill="#2f8a2b"/>`]}
+};
+const draw=c=>{const f=F[c.id](c);const[x1,y1,x2,y2,r]=c.eyes||[48,64,72,64,7];const[rx,ry]=c.shape||[34,32];
+ const eye=(x,y)=>`${c.ring?`<circle cx="${x}" cy="${y}" r="${r+4}" fill="#fff"/>`:''}<circle cx="${x}" cy="${y}" r="${r}" fill="#1b1b2a"/><circle cx="${x+2}" cy="${y-2.5}" r="${r*.36}" fill="#fff"/>`;
+ return `<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="108" rx="32" ry="6" fill="#000" opacity=".18"/>${f[0]}<ellipse cx="46" cy="102" rx="9" ry="5.5" fill="${c.dark}"/><ellipse cx="74" cy="102" rx="9" ry="5.5" fill="${c.dark}"/><ellipse cx="60" cy="72" rx="${rx}" ry="${ry}" fill="${c.body}"/><ellipse cx="60" cy="72" rx="${rx}" ry="${ry}" fill="url(#shine)"/><ellipse cx="60" cy="${72+ry*.38}" rx="${rx*.58}" ry="${ry*.5}" fill="${c.belly}"/>${f[1]}${eye(x1,y1)}${eye(x2,y2)}<ellipse cx="${x1-9}" cy="${y1+12}" rx="6" ry="4" fill="#ff7aa2" opacity=".55"/><ellipse cx="${x2+9}" cy="${y2+12}" rx="6" ry="4" fill="#ff7aa2" opacity=".55"/>${c.id==='hornbill'?'':`<path d="M55 ${y1+15}Q60 ${y1+20} 65 ${y1+15}" stroke="#2a1a12" stroke-width="2.2" fill="none" stroke-linecap="round"/>`}</svg>`};
+const cardHTML=(c,n,tag)=>`<${tag} class="card t-${c.type}${tag==='div'?' big2':''}"${tag==='button'?` data-id="${c.id}" aria-label="${c.name}，${T[c.type].n}属性，扫描这张卡"`:''}><span class="ct"><b>${c.name}</b><i title="${T[c.type].n}属性">${ico(c.type,15)}</i></span><span class="art">${draw(c)}</span><span class="st"><span>体力 ${c.hp}</span><span>力量 ${c.atk}</span></span><span class="stars">${'★'.repeat(c.star)}${'☆'.repeat(3-c.star)}</span>${n>1?`<em>×${n}</em>`:''}</${tag}>`;
+
+
+/* background scene */
+{let r=11;const rnd=()=>(r=r*16807%2147483647)/2147483647;let tw='',x=-2;while(x<160){const w=5+rnd()*8,h=12+rnd()*28;tw+=`<rect x="${x.toFixed(1)}" y="${(66-h).toFixed(1)}" width="${w.toFixed(1)}" height="${(h+4).toFixed(1)}" rx="1"/>`;x+=w+1+rnd()*4}
+ const tree=(x,s)=>{let l='';for(let i=0;i<6;i++)l+=`<circle cx="${(-8*s+i*3.2*s).toFixed(1)}" cy="${(71-38*s).toFixed(1)}" r=".9" fill="#ffe9ff"/>`;return `<g transform="translate(${x} 0)"><path d="M-2.4 80L-1.2 ${78-26*s}L${-10*s} ${70-38*s}H${10*s}L1.2 ${78-26*s}L2.4 80z" fill="#7552a6"/><path d="M-1.6 78L-.8 ${78-26*s}H.8L1.6 78z" fill="#4ea84a" opacity=".7"/><ellipse cx="0" cy="${70-38*s}" rx="${10*s}" ry="${2.4*s}" fill="#a786de"/>${l}</g>`};
+ let fl='';for(let i=0;i<26;i++)fl+=`<circle cx="${(rnd()*160).toFixed(1)}" cy="${(80+rnd()*28).toFixed(1)}" r="${(.7+rnd()*.8).toFixed(1)}" fill="${['#fff','#ff7aa2','#ffe14d'][i%3]}"/>`;
+ document.getElementById('bg').innerHTML=`<rect width="160" height="110" fill="url(#sky)"/><circle cx="132" cy="18" r="9" fill="#fff6b8"/><circle cx="132" cy="18" r="13" fill="#fff6b8" opacity=".35"/><g fill="#fff" opacity=".9"><ellipse cx="30" cy="16" rx="12" ry="4"/><ellipse cx="38" cy="13" rx="8" ry="4"/><ellipse cx="96" cy="24" rx="10" ry="3"/></g><g fill="#b4dcf3">${tw}</g>${tree(14,1)}${tree(28,.7)}${tree(150,.85)}<path d="M0 68Q40 60 80 67T160 64V110H0z" fill="#8fe070"/><path d="M0 84Q50 77 100 84T160 81V110H0z" fill="#6fd15a"/>${fl}`;
+}
+
+
+
+const KEY='bbpocket.v2';
+let S={col:{1:{otter:1,satay:1,durian:1},2:{frog:1,crab:1,orchid:1}},wins:{1:0,2:0},names:{1:'爸爸',2:'贝贝'},sound:true};
+const G={mode:'pick',sel:{1:0,2:0},ready:{1:false,2:false},card:{1:null,2:null},hp:{1:0,2:0},turn:1,p:0,dir:1,busy:false,shown:0};
+const $=id=>document.getElementById(id);
+const other=n=>n===1?2:1;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const say=t=>{$('msg').textContent=t};
+const nm=n=>S.names[n]||(n===1?'红方':'蓝方');
+let ac=null;
+const beep=(f,d=.12,type='square',v=.06)=>{if(!S.sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
+const tune=(ns,step=110)=>ns.forEach((n,i)=>setTimeout(()=>beep(n,.14),i*step));
+const anim=(el,cls)=>{el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),1600)};
+const adv=(a,b)=>T[a].beats===b?1.5:T[b].beats===a?.7:1;
+const owned=n=>C.filter(c=>S.col[n][c.id]>0);
+
+const renderNames=()=>{for(const n of [1,2]){$('h'+n+'n').textContent=nm(n)+'的卡片盒';$('w'+n).textContent=S.wins[n];if(document.activeElement!==$('n'+n))$('n'+n).value=S.names[n]}};
+const renderTray=n=>{const list=owned(n);G.sel[n]=Math.min(G.sel[n],list.length-1);
+ $('tray'+n).innerHTML=list.map((c,i)=>cardHTML(c,S.col[n][c.id],'button').replace('class="card','class="card'+(i===G.sel[n]?' sel':''))).join('');
+ $('st'+n).textContent=`共 ${list.reduce((s,c)=>s+S.col[n][c.id],0)} 张卡片`};
+const renderAlbum=()=>{$('album').innerHTML=C.map(c=>{const a=S.col[1][c.id]||0,b=S.col[2][c.id]||0;return `<div class="al${a+b?'':' no'}"><span class="art">${draw(c)}</span>${a+b?c.name:'？？？'}<div class="own">${a?`<i class="o1">${nm(1).slice(0,2)}×${a}</i>`:''}${b?`<i class="o2">${nm(2).slice(0,2)}×${b}</i>`:''}</div></div>`}).join('')};
+$('chart').innerHTML=['fire','grass','water'].map(t=>`<span class="chip t-${t}">${ico(t,16)}${T[t].n}克${T[T[t].beats].n}</span>`).join('');
+const hud=n=>{const c=G.card[n],hp=G.hp[n];$('hn'+n).textContent=`${nm(n)}的${c.name}`;$('ht'+n).textContent=`${Math.max(0,hp)}/${c.hp}`;const i=$('hp'+n);i.style.width=Math.max(0,hp)/c.hp*100+'%';i.classList.toggle('low',hp/c.hp<.3)};
+const label=(n,t,on)=>{$('gl'+n).textContent=t;$('go'+n).disabled=!on};
+const dmg=(el,t)=>{const d=document.createElement('div');d.className='dmg';d.textContent=t;el.appendChild(d);setTimeout(()=>d.remove(),950)};
+const pickWild=()=>{const pool=C.flatMap(c=>Array(c.star===1?6:c.star===2?3:1).fill(c));return pool[Math.floor(Math.random()*pool.length)]};
+
+const pick=()=>{G.mode='pick';G.busy=false;G.p=0;G.dir=1;
+ for(const n of [1,2]){G.ready[n]=false;G.card[n]=null;$('hud'+n).hidden=true;const s=$('s'+n);s.className='spr';s.innerHTML=`<div class="empty"><span>${nm(n)}<br>插卡</span></div>`;$('tray'+n).classList.remove('lock');$('P'+n).classList.remove('turn','wait');label(n,'确定',true);renderTray(n)}
+ say('两位玩家各选一张卡片：鼠标直接点卡片，或者红方用 A / D、蓝方用 ← / → 挑选，再按 F / J 确定。')};
+
+const confirm=async(n,id)=>{if(G.mode!=='pick'||G.ready[n])return;const list=owned(n);
+ const c=id?byId(id):list[G.sel[n]];if(!c)return;G.sel[n]=list.indexOf(c);renderTray(n);
+ G.ready[n]=true;G.card[n]=c;G.hp[n]=c.hp;$('tray'+n).classList.add('lock');label(n,'等待',false);
+ const g=document.createElement('div');g.className=`ghost t-${c.type}`;$('slot'+n).appendChild(g);$('slot'+n).classList.add('on');tune(n===1?[660,880,990]:[590,790,940],90);
+ await wait(950);g.remove();$('slot'+n).classList.remove('on');
+ const s=$('s'+n);s.innerHTML=draw(c);anim(s,'in');$('hud'+n).hidden=false;hud(n);
+ if(!G.ready[other(n)]){say(`${nm(n)}派出了${c.name}！等${nm(other(n))}选卡……`);return}
+ if(G.mode!=='pick')return;G.mode='battle';await wait(700);
+ G.turn=Math.random()<.5?1:2;startTurn(`准备好了！${nm(G.turn)}先出招。`)};
+
+const startTurn=pre=>{const n=G.turn,o=other(n);G.busy=false;G.p=0;G.dir=1;
+ $('P'+n).classList.add('turn');$('P'+n).classList.remove('wait');$('P'+o).classList.remove('turn');$('P'+o).classList.add('wait');
+ label(n,'出招',true);label(o,'等待',false);
+ const a=adv(G.card[n].type,G.card[o].type);
+ say(`${pre?pre+' ':''}轮到${nm(n)}！白色指针走到红色时按「${n===1?'F':'J'}」。${a>1?`${T[G.card[n].type].n}克${T[G.card[o].type].n}，打得更痛！`:''}`)};
+
+const attack=async n=>{if(G.mode!=='battle'||G.busy||G.turn!==n)return;G.busy=true;label(n,'出招',false);
+ const o=other(n),d=Math.abs(G.p-.5),m=d<.06?1.7:d<.2?1:.55,word=d<.06?'超强一击！':d<.2?'打中了！':'轻轻碰了一下。';
+ const a=adv(G.card[n].type,G.card[o].type),hit=Math.max(4,Math.round(G.card[n].atk*m*a*(.9+Math.random()*.2)));
+ anim($('s'+n),n===1?'lr':'ll');beep(m>1?988:m<1?330:660,.15);await wait(180);anim($('s'+o),'hit');dmg($('s'+o),'-'+hit);
+ G.hp[o]-=hit;hud(o);say(`${nm(n)}的${G.card[n].name}${word}${a>1?'效果很好！':a<1?'效果一般。':''}`);await wait(1000);
+ if(G.hp[o]<=0)return win(n);
+ G.turn=o;startTurn()};
+
+const win=async n=>{G.mode='over';const o=other(n);$('s'+o).classList.add('tired');$('P'+o).classList.remove('turn');label(1,'…',false);label(2,'…',false);
+ tune([523,659,784,1046,1318],110);say(`${nm(n)}赢了这一局！`);await wait(1300);
+ const r=pickWild();S.col[n][r.id]=(S.col[n][r.id]||0)+1;S.wins[n]++;save();renderNames();renderAlbum();renderTray(n);
+ $('mt').textContent=`${nm(n)}赢了！`;$('mp').textContent=`奖励一张新卡片：${r.name}。${r.desc}`;$('mcard').innerHTML=cardHTML(r,1,'div');
+ $('mod').hidden=false;G.shown=performance.now();$('mok').focus()};
+const closeModal=()=>{if($('mod').hidden)return;$('mod').hidden=true;pick()};
+
+const act=n=>{const b=$('go'+n);if(!$('mod').hidden){if(performance.now()-G.shown>800)closeModal();return}
+ if(b.disabled)return;anim(b,'press');if(G.mode==='pick')confirm(n);else if(G.mode==='battle')attack(n)};
+const move=(n,dir)=>{if(G.mode!=='pick'||G.ready[n]||!$('mod').hidden)return;const len=owned(n).length;G.sel[n]=(G.sel[n]+dir+len)%len;renderTray(n);beep(n===1?520:620,.05);
+ $('tray'+n).querySelector('.sel')?.scrollIntoView({block:'nearest',behavior:'smooth'})};
+
+for(const n of [1,2]){
+ $('go'+n).addEventListener('click',()=>act(n));
+ $('tray'+n).addEventListener('click',e=>{const b=e.target.closest('.card');if(b)confirm(n,b.dataset.id)});
+ $('n'+n).addEventListener('input',e=>{S.names[n]=e.target.value.trim()||(n===1?'红方':'蓝方');save();$('h'+n+'n').textContent=nm(n)+'的卡片盒';renderAlbum();if(G.mode==='battle')hud(n);if(G.mode==='pick'&&!G.ready[n])$('s'+n).innerHTML=`<div class="empty"><span>${nm(n)}<br>插卡</span></div>`});
+}
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ const map={a:[1,-1],d:[1,1],arrowleft:[2,-1],arrowright:[2,1]};
+ if(map[k]){e.preventDefault();move(...map[k])}
+ else if((k==='f'||k==='j')&&!e.repeat){e.preventDefault();act(k==='f'?1:2)}});
+$('mok').addEventListener('click',closeModal);
+$('snd').addEventListener('click',()=>{S.sound=!S.sound;save();$('snd').textContent='声音：'+(S.sound?'开':'关');$('snd').setAttribute('aria-pressed',S.sound)});
+
+let last=0;
+const loop=t=>{const dt=Math.min(.05,(t-last)/1000||0);last=t;if(G.mode==='battle'&&!G.busy){G.p+=G.dir*dt*.85;if(G.p>1){G.p=1;G.dir=-1}if(G.p<0){G.p=0;G.dir=1}}
+ for(const n of [1,2])$('nd'+n).style.left=(G.mode==='battle'&&G.turn===n?G.p:0)*100+'%';requestAnimationFrame(loop)};
+
+const start=d=>{const l=load();S=Object.assign(S,l,d&&d.col?d:{});$('snd').textContent='声音：'+(S.sound?'开':'关');$('snd').setAttribute('aria-pressed',S.sound);renderNames();renderAlbum();pick();requestAnimationFrame(loop)};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
