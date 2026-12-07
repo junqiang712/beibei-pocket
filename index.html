@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>贝贝口袋卡片机</title>
-<meta name="claude:search" content="一款两人同屏的街机风格卡片对战网页游戏，适合家人在电脑大屏上一起玩。左右两位玩家各有自己的卡片盒，用键盘或鼠标选一张原创小精灵卡，轮流在指针走到红色时出招，赢的人得到一张奖励新卡。画面是一台游戏机，屏幕里是有超级树和城市天际线的花园。">
+<meta name="claude:search" content="一款两人同屏的街机风格卡片对战网页游戏，适合家人在电脑大屏上一起玩。左右两位玩家各有自己的卡片盒，用键盘或鼠标选一张原创小精灵卡，也可以用摄像头扫实体卡上的二维码或条形码，用卡片照片出战。双方轮流在指针走到红色时出招，赢的人得到一张奖励新卡。画面是一台游戏机，屏幕里是有超级树和城市天际线的花园。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
@@ -121,6 +121,44 @@ kbd{display:inline-block;min-width:1.9em;padding:0 .4em;border:2px solid var(--l
 .spr.lr{animation:lunR .35s}
 .spr.ll{animation:lunL .35s}
 .spr.tired{opacity:.3;transform:translateY(8%) rotate(8deg)}
+.cam{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%);width:34%;z-index:2;border:4px solid var(--line);border-radius:14px;overflow:hidden;background:#000}
+.cam[hidden],.vs[hidden]{display:none}
+.cam p{position:absolute;left:0;right:0;bottom:0;margin:0;background:#000b;color:#fff;font-weight:900;text-align:center;padding:.3rem .5rem;font-size:1rem;line-height:1.3}
+.camv{position:relative;overflow:hidden;background:#140a28}
+.camv video{display:block;width:100%;transform:scaleX(-1)}
+.frame{position:absolute;left:50%;top:50%;height:80%;aspect-ratio:5/7;transform:translate(-50%,-50%);border:4px dashed #fff;border-radius:12px;box-shadow:0 0 0 999px #0007;pointer-events:none}
+.camv.got .frame{border-color:#5effa0;border-style:solid}
+.camv.off{min-height:16rem}
+.camv.off::after{content:"摄像头没打开";position:absolute;inset:0;display:grid;place-items:center;color:#cbbde6;font-weight:700}
+.pcard{position:relative;height:90%;aspect-ratio:5/7;margin:0 auto;border:.45rem solid var(--tc);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 0 0 3px var(--line),0 12px 18px #0005}
+.pcard img{width:100%;height:100%;object-fit:cover;display:block}
+.btns{display:flex;flex-wrap:wrap;gap:.5rem}
+.up{display:inline-grid;place-items:center}
+.up:focus-within{outline:4px solid var(--ink);outline-offset:2px}
+.plist{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:.7rem}
+.pc{position:relative;width:7rem;display:grid;gap:.15rem;text-align:center;font-size:.9rem;line-height:1.3}
+.pc b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc span{color:var(--soft);font-size:.8rem;white-space:nowrap}
+.pimg{padding:0;border:.3rem solid var(--tc);border-radius:10px;overflow:hidden;aspect-ratio:5/7;cursor:pointer;background:#fff;box-shadow:0 0 0 2px var(--line)}
+.pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.x{position:absolute;top:-.5rem;right:-.5rem;min-width:2rem;height:2rem;border-radius:1rem;border:2px solid var(--line);background:#fff;color:var(--line);font-weight:900;cursor:pointer;padding:0 .4rem;white-space:nowrap}
+.x.sure{background:#ff4d4d;color:#fff}
+.rbox{background:var(--panel);color:var(--ink);border:4px solid var(--line);border-radius:24px;padding:1.4rem;width:min(1100px,94vw);max-height:92vh;overflow:auto;box-shadow:0 8px 0 var(--line)}
+.rbox h3{margin:0 0 .8rem;font:400 2.2rem/1.1 "ZCOOL KuaiLe",sans-serif}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:1.4rem;align-items:start}
+.rgrid .camv{border:4px solid var(--line);border-radius:16px}
+.rform{display:grid;gap:.6rem}
+.rform label{font-weight:900}
+.rform input{min-height:44px;font-size:1.1rem;border:3px solid var(--line);border-radius:12px;padding:.2em .6em;background:#fff;color:var(--line);width:100%}
+.rstep{margin:0;padding:.6rem .8rem;border-radius:12px;background:#fffbe8;color:var(--line);font-weight:900;border:3px solid var(--line)}
+.code{margin:0;font-size:.95rem;overflow-wrap:anywhere}
+.opt{min-height:44px;padding:0 1rem;border-radius:22px;border:3px solid var(--line);background:#fff;color:var(--line);font-weight:900;cursor:pointer}
+.opt[aria-pressed=true]{background:var(--tc,var(--gold));color:#fff}
+.opt.s[aria-pressed=true]{background:var(--gold);color:#3a1a00}
+.rprev{display:flex;gap:1rem;align-items:center}
+.rprev .pimg{width:7rem;cursor:default}
+.ghostb{background:#fff}
+@media(max-width:800px){.rgrid{grid-template-columns:minmax(0,1fr)}}
 @keyframes blink{50%{opacity:.55}}
 @keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
 @keyframes shake{20%{transform:translateX(-9%)}40%{transform:translateX(9%)}60%{transform:translateX(-5%)}80%{transform:translateX(5%)}}
@@ -165,7 +203,8 @@ kbd{display:inline-block;min-width:1.9em;padding:0 .4em;border:2px solid var(--l
         <svg id="bg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
         <div class="hud l" id="hud1" hidden><div><span id="hn1"></span><small id="ht1"></small></div><div class="hp"><i id="hp1"></i></div></div>
         <div class="hud r" id="hud2" hidden><div><span id="hn2"></span><small id="ht2"></small></div><div class="hp"><i id="hp2"></i></div></div>
-        <div class="vs" aria-hidden="true">VS</div>
+        <div class="vs" id="vs" aria-hidden="true">VS</div>
+        <div class="cam camv" id="cam" hidden><video id="vid" playsinline muted></video><div class="frame"></div><p id="camt"></p></div>
         <div class="spr" id="s1"></div>
         <div class="spr" id="s2"></div>
       </div>
@@ -174,6 +213,11 @@ kbd{display:inline-block;min-width:1.9em;padding:0 .4em;border:2px solid var(--l
     <div class="panel">
       <div class="ph"><h2>小精灵图鉴</h2><div class="chart" id="chart"></div></div>
       <div class="album" id="album"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>实体卡</h2><div class="btns"><button class="sm" id="camBtn">打开摄像头</button><button class="sm" id="regBtn">登记新卡</button><label class="sm up">上传卡片照片<input type="file" id="up" accept="image/*" hidden></label></div></div>
+      <p class="note" id="pnote">登记过的实体卡，选卡时放到摄像头前扫一下就能出战：先扫红方，再扫蓝方。</p>
+      <div class="plist" id="plist"></div>
     </div>
   </section>
 
@@ -194,6 +238,26 @@ kbd{display:inline-block;min-width:1.9em;padding:0 .4em;border:2px solid var(--l
   <div class="mbox"><h3 id="mt"></h3><p id="mp"></p><div id="mcard"></div><button class="sm" id="mok">再来一局</button></div>
 </div>
 
+<div class="modal" id="reg" hidden role="dialog" aria-modal="true" aria-labelledby="rt">
+  <div class="rbox">
+    <h3 id="rt">登记实体卡</h3>
+    <div class="rgrid">
+      <div class="camv" id="rcam"><video id="rvid" playsinline muted></video><div class="frame"></div></div>
+      <div class="rform">
+        <p class="rstep" id="rstep" aria-live="polite"></p>
+        <p class="code">卡片编码：<b id="rcode">还没扫到</b></p>
+        <div class="btns"><button class="sm" id="rsnap">拍下卡片正面</button><label class="sm up ghostb">用照片登记<input type="file" id="rup" accept="image/*" hidden></label></div>
+        <label for="rname">名字</label><input id="rname" maxlength="10" autocomplete="off" placeholder="比如：闪电龙">
+        <span><b>属性</b></span><div class="btns" id="rtype"></div>
+        <span><b>星级</b>（星越多，体力和力量越高）</span><div class="btns" id="rstar"></div>
+        <div class="rprev" id="rprev"></div>
+        <div class="btns"><button class="sm" id="rsave">保存这张卡</button><button class="sm ghostb" id="rcancel">取消</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 {
 const T={fire:{n:'火',beats:'grass'},water:{n:'水',beats:'fire'},grass:{n:'草',beats:'water'}};
@@ -243,7 +307,7 @@ let S={col:{1:{otter:1,satay:1,durian:1},2:{frog:1,crab:1,orchid:1}},wins:{1:0,2
 const G={mode:'pick',sel:{1:0,2:0},ready:{1:false,2:false},card:{1:null,2:null},hp:{1:0,2:0},turn:1,p:0,dir:1,busy:false,shown:0};
 const $=id=>document.getElementById(id);
 const other=n=>n===1?2:1;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const say=t=>{$('msg').textContent=t};
@@ -268,14 +332,14 @@ const pickWild=()=>{const pool=C.flatMap(c=>Array(c.star===1?6:c.star===2?3:1).f
 
 const pick=()=>{G.mode='pick';G.busy=false;G.p=0;G.dir=1;
  for(const n of [1,2]){G.ready[n]=false;G.card[n]=null;$('hud'+n).hidden=true;const s=$('s'+n);s.className='spr';s.innerHTML=`<div class="empty"><span>${nm(n)}<br>插卡</span></div>`;$('tray'+n).classList.remove('lock');$('P'+n).classList.remove('turn','wait');label(n,'确定',true);renderTray(n)}
- say('两位玩家各选一张卡片：鼠标直接点卡片，或者红方用 A / D、蓝方用 ← / → 挑选，再按 F / J 确定。')};
+ updCam();say(stream?'两位玩家各选一张卡：把实体卡放到摄像头前扫一下，或者点卡片盒里的卡片，也可以用 A / D、← / → 挑选再按 F / J 确定。':'两位玩家各选一张卡片：鼠标直接点卡片，或者红方用 A / D、蓝方用 ← / → 挑选，再按 F / J 确定。')};
 
-const confirm=async(n,id)=>{if(G.mode!=='pick'||G.ready[n])return;const list=owned(n);
- const c=id?byId(id):list[G.sel[n]];if(!c)return;G.sel[n]=list.indexOf(c);renderTray(n);
- G.ready[n]=true;G.card[n]=c;G.hp[n]=c.hp;$('tray'+n).classList.add('lock');label(n,'等待',false);
+const confirm=async(n,id,obj)=>{if(G.mode!=='pick'||G.ready[n])return;const list=owned(n);
+ const c=obj||(id?byId(id):list[G.sel[n]]);if(!c)return;if(!obj){G.sel[n]=list.indexOf(c);renderTray(n)}
+ G.ready[n]=true;G.card[n]=c;G.hp[n]=c.hp;$('tray'+n).classList.add('lock');label(n,'等待',false);updCam();
  const g=document.createElement('div');g.className=`ghost t-${c.type}`;$('slot'+n).appendChild(g);$('slot'+n).classList.add('on');tune(n===1?[660,880,990]:[590,790,940],90);
  await wait(950);g.remove();$('slot'+n).classList.remove('on');
- const s=$('s'+n);s.innerHTML=draw(c);anim(s,'in');$('hud'+n).hidden=false;hud(n);
+ const s=$('s'+n);s.innerHTML=c.phys?photo(c):draw(c);anim(s,'in');$('hud'+n).hidden=false;hud(n);
  if(!G.ready[other(n)]){say(`${nm(n)}派出了${c.name}！等${nm(other(n))}选卡……`);return}
  if(G.mode!=='pick')return;G.mode='battle';await wait(700);
  G.turn=Math.random()<.5?1:2;startTurn(`准备好了！${nm(G.turn)}先出招。`)};
@@ -311,18 +375,84 @@ for(const n of [1,2]){
  $('tray'+n).addEventListener('click',e=>{const b=e.target.closest('.card');if(b)confirm(n,b.dataset.id)});
  $('n'+n).addEventListener('input',e=>{S.names[n]=e.target.value.trim()||(n===1?'红方':'蓝方');save();$('h'+n+'n').textContent=nm(n)+'的卡片盒';renderAlbum();if(G.mode==='battle')hud(n);if(G.mode==='pick'&&!G.ready[n])$('s'+n).innerHTML=`<div class="empty"><span>${nm(n)}<br>插卡</span></div>`});
 }
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+document.addEventListener('keydown',e=>{if(!$('reg').hidden){if(e.key==='Escape')closeReg();return}if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
  const map={a:[1,-1],d:[1,1],arrowleft:[2,-1],arrowright:[2,1]};
  if(map[k]){e.preventDefault();move(...map[k])}
  else if((k==='f'||k==='j')&&!e.repeat){e.preventDefault();act(k==='f'?1:2)}});
 $('mok').addEventListener('click',closeModal);
 $('snd').addEventListener('click',()=>{S.sound=!S.sound;save();$('snd').textContent='声音：'+(S.sound?'开':'关');$('snd').setAttribute('aria-pressed',S.sound)});
 
+/* physical cards: camera + barcode scanning */
+const esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const okImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)?u:'';
+const STAT={1:[85,22],2:[105,26],3:[120,30]};
+const physCard=code=>{const p=S.phys[code];if(!p||!T[p.type])return null;const st=STAT[p.star]?p.star:1;return{id:'p:'+code,code,name:String(p.name||'实体卡'),type:p.type,star:st,hp:STAT[st][0],atk:STAT[st][1],img:okImg(p.img),phys:true}};
+const photo=c=>`<div class="pcard t-${c.type}"><img src="${c.img}" alt=""></div>`;
+let stream=null,zr=null;const scv=document.createElement('canvas');
+const R={code:'',img:'',name:'',type:'fire',star:1,forP:0};
+const reader=()=>{if(zr)return zr;const F=ZXing.BarcodeFormat,h=new Map();h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.QR_CODE,F.DATA_MATRIX,F.AZTEC,F.PDF_417,F.CODE_128,F.CODE_39,F.CODE_93,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.CODABAR]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);zr=new ZXing.MultiFormatReader();zr.setHints(h);return zr};
+const decode=cv=>{if(typeof ZXing==='undefined')return null;try{return reader().decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText()}catch(e){return null}finally{try{zr&&zr.reset()}catch(e){}}};
+const toCanvas=(src,w,h)=>{const k=Math.min(1,1000/Math.max(w,h));scv.width=Math.round(w*k);scv.height=Math.round(h*k);scv.getContext('2d').drawImage(src,0,0,scv.width,scv.height);return scv};
+const cropCard=(src,w,h,frame)=>{const c=document.createElement('canvas');c.width=250;c.height=350;let ch=frame?h*.8:h,cw=ch*5/7;if(cw>w){cw=w;ch=cw*7/5}c.getContext('2d').drawImage(src,(w-cw)/2,(h-ch)/2,cw,ch,0,0,250,350);return c.toDataURL('image/jpeg',.82)};
+const camMsg=t=>{$('pnote').textContent=t};
+const camOn=async quiet=>{if(stream)return true;
+ if(!navigator.mediaDevices?.getUserMedia){if(!quiet)camMsg('这个浏览器打不开摄像头。可以点「上传卡片照片」，用手机拍下卡片上的码再上传。');return false}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false})}
+ catch(e){if(!quiet)camMsg('摄像头打不开：可能是浏览器没给权限，或者这个页面不允许用摄像头（在 Claude 里预览时就打不开）。请用 Chrome 或 Edge 直接打开游戏文件，或者先用「上传卡片照片」。');return false}
+ for(const v of [$('vid'),$('rvid')]){v.srcObject=stream;v.play().catch(()=>{})}
+ S.camAuto=true;save();$('camBtn').textContent='关闭摄像头';camMsg(typeof ZXing==='undefined'?'摄像头开了，但扫码组件没加载出来（需要联网）。':'摄像头开好了。选卡时把卡片上的二维码或条形码对准摄像头。');updCam();return true};
+const camOff=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;S.camAuto=false;save();$('camBtn').textContent='打开摄像头';camMsg('摄像头已关闭。');updCam()};
+const nextP=()=>!G.ready[1]?1:!G.ready[2]?2:0;
+const updCam=()=>{const show=!!stream&&G.mode==='pick'&&nextP()>0;$('cam').hidden=!show;$('vs').hidden=show;if(show)$('camt').textContent=`请${nm(nextP())}把卡片对准摄像头`};
+let lastCode='',lastAt=0;
+const onCode=(code,force)=>{const now=performance.now();if(!force&&code===lastCode&&now-lastAt<2500)return;lastCode=code;lastAt=now;
+ if(!$('reg').hidden){setCode(code);return}
+ if(G.mode!=='pick'||!$('mod').hidden)return;const n=nextP();if(!n)return;const c=physCard(code);
+ if(c){beep(1320,.08);confirm(n,null,c)}else{beep(300,.2,'sawtooth');openReg(code,n);say(`这张卡还没登记，先给它起个名字吧。`)}};
+setInterval(()=>{if(!stream||document.hidden)return;const v=!$('reg').hidden?$('rvid'):!$('cam').hidden?$('vid'):null;if(!v||!v.videoWidth)return;const t=decode(toCanvas(v,v.videoWidth,v.videoHeight));if(t){const w=v.parentElement;w.classList.add('got');setTimeout(()=>w.classList.remove('got'),600);onCode(t)}},220);
+const readFile=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{ok(im);setTimeout(()=>URL.revokeObjectURL(u),1000)};im.onerror=no;im.src=u});
+$('up').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const im=await readFile(f);const t=decode(toCanvas(im,im.naturalWidth,im.naturalHeight));
+ if(!t){camMsg('照片里没找到二维码或条形码。请让码在照片中间、拍清楚一点再试。');return}
+ camMsg('读到卡片编码了。');if(G.mode==='pick'&&nextP())onCode(t,true);else openReg(t,0)}catch(err){camMsg('这张照片打不开，换一张试试。')}});
+
+/* register dialog */
+$('rtype').innerHTML=['fire','water','grass'].map(t=>`<button class="opt t-${t}" data-t="${t}" aria-pressed="false">${ico(t,16)} ${T[t].n}</button>`).join('');
+$('rstar').innerHTML=[1,2,3].map(n=>`<button class="opt s" data-s="${n}" aria-pressed="false">${'★'.repeat(n)}</button>`).join('');
+const regRender=()=>{$('rcode').textContent=R.code||'还没扫到';
+ for(const b of $('rtype').children)b.setAttribute('aria-pressed',b.dataset.t===R.type);
+ for(const b of $('rstar').children)b.setAttribute('aria-pressed',+b.dataset.s===R.star);
+ $('rstep').textContent=!R.code?'第 1 步：把卡片上的二维码或条形码对准摄像头（或点「用照片登记」）。':!R.img?'第 2 步：把卡片正面放进虚线框里，按「拍下卡片正面」。':'第 3 步：起名字、选属性和星级，然后保存。';
+ const st=STAT[R.star];$('rprev').innerHTML=R.img?`<span class="pimg t-${R.type}" style="--tc:var(--${R.type})"><img src="${okImg(R.img)}" alt="卡片照片"></span><div><b>${esc(R.name||'还没起名')}</b><br>${T[R.type].n}属性 · 体力 ${st[0]} · 力量 ${st[1]}</div>`:''};
+const setCode=code=>{R.code=code;beep(1320,.08);const p=S.phys[code];if(p&&!R.img){R.img=okImg(p.img);R.name=p.name;R.type=p.type;R.star=p.star;$('rname').value=R.name}regRender()};
+const openReg=async(code,forP,edit)=>{Object.assign(R,{code:'',img:'',name:'',type:'fire',star:1,forP});$('rname').value='';$('rt').textContent=edit?'修改实体卡':'登记实体卡';
+ $('reg').hidden=false;if(code)setCode(code);regRender();if(!stream)await camOn(true);
+ $('rcam').classList.toggle('off',!stream);$('rsnap').disabled=!stream;if(!stream)$('rstep').textContent+=' 摄像头没打开，可以用「用照片登记」。';
+ (code?$('rname'):$('rsnap')).focus()};
+const closeReg=()=>{$('reg').hidden=true;updCam()};
+$('rtype').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){R.type=b.dataset.t;regRender()}});
+$('rstar').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){R.star=+b.dataset.s;regRender()}});
+$('rname').addEventListener('input',e=>{R.name=e.target.value.trim();regRender()});
+$('rsnap').addEventListener('click',()=>{const v=$('rvid');if(!stream||!v.videoWidth)return;R.img=cropCard(v,v.videoWidth,v.videoHeight,true);beep(880,.1,'triangle');regRender();$('rname').focus()});
+$('rup').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const im=await readFile(f),w=im.naturalWidth,h=im.naturalHeight;const t=decode(toCanvas(im,w,h));if(t&&!R.code)setCode(t);R.img=cropCard(im,w,h,false);regRender();if(!t&&!R.code)$('rstep').textContent='照片已用作卡面，但没读到码。请再扫一下卡片上的码。'}catch(err){$('rstep').textContent='这张照片打不开，换一张试试。'}});
+$('rsave').addEventListener('click',()=>{if(!R.code||!R.img||!R.name){$('rstep').textContent=!R.code?'还没扫到卡片上的码。':!R.img?'还没拍卡片正面。':'请给卡片起个名字。';$('rstep').animate?.([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],250);return}
+ const prev=S.phys[R.code];S.phys[R.code]={name:R.name,type:R.type,star:R.star,img:R.img};
+ if(!save()){if(prev)S.phys[R.code]=prev;else delete S.phys[R.code];$('rstep').textContent='浏览器存储满了，存不下这张卡。删掉几张不用的实体卡再试。';return}
+ tune([784,988,1175],100);renderPhys();const n=R.forP;closeReg();camMsg(`「${R.name}」登记好了！`);
+ if(n&&G.mode==='pick'&&!G.ready[n])confirm(n,null,physCard(R.code))});
+$('rcancel').addEventListener('click',closeReg);
+const renderPhys=()=>{const codes=Object.keys(S.phys||{}).filter(physCard);
+ $('plist').innerHTML=codes.length?codes.map(code=>{const c=physCard(code);return `<div class="pc t-${c.type}"><button class="pimg" data-edit="${esc(code)}" aria-label="修改${esc(c.name)}"><img src="${c.img}" alt=""></button><b>${esc(c.name)}</b><span>${T[c.type].n} · ${'★'.repeat(c.star)}</span><button class="x" data-del="${esc(code)}" aria-label="删除${esc(c.name)}">×</button></div>`}).join(''):'<p class="note">还没有登记实体卡。点「登记新卡」，扫一下卡上的码、拍下正面就好。</p>'};
+$('plist').addEventListener('click',e=>{const d=e.target.closest('[data-del]'),ed=e.target.closest('[data-edit]');
+ if(d){if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent='删除？';setTimeout(()=>{if(d.isConnected){d.classList.remove('sure');d.textContent='×'}},2500);return}delete S.phys[d.dataset.del];save();renderPhys();return}
+ if(ed)openReg(ed.dataset.edit,0,true)});
+$('regBtn').addEventListener('click',()=>openReg('',0));
+$('camBtn').addEventListener('click',()=>stream?camOff():camOn());
+
 let last=0;
 const loop=t=>{const dt=Math.min(.05,(t-last)/1000||0);last=t;if(G.mode==='battle'&&!G.busy){G.p+=G.dir*dt*.85;if(G.p>1){G.p=1;G.dir=-1}if(G.p<0){G.p=0;G.dir=1}}
  for(const n of [1,2])$('nd'+n).style.left=(G.mode==='battle'&&G.turn===n?G.p:0)*100+'%';requestAnimationFrame(loop)};
 
-const start=d=>{const l=load();S=Object.assign(S,l,d&&d.col?d:{});$('snd').textContent='声音：'+(S.sound?'开':'关');$('snd').setAttribute('aria-pressed',S.sound);renderNames();renderAlbum();pick();requestAnimationFrame(loop)};
+const start=d=>{const l=load();S=Object.assign(S,l,d&&d.col?d:{});$('snd').textContent='声音：'+(S.sound?'开':'关');$('snd').setAttribute('aria-pressed',S.sound);S.phys=S.phys||{};renderNames();renderAlbum();renderPhys();pick();requestAnimationFrame(loop);if(S.camAuto)camOn(true)};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
