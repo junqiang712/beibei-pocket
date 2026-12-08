@@ -7,70 +7,83 @@
 <title>大招工坊 · 手机</title>
 <link rel="stylesheet" href="/fonts/wenkai.css">
 <style>
-/* 目的：边玩边认字。规范楷体，按钮上的字都带拼音，一屏只放一件事。 */
-:root{color-scheme:dark;--bg:#07041a;--gd:#ffd600;--sc:#ff4d6d;--kai:"LXGW WenKai Screen","Kaiti SC","STKaiti","KaiTi",serif;--ui:ui-sans-serif,system-ui,-apple-system,"PingFang SC",sans-serif}
+/* VOICE  识字本的一页：白纸、墨色字、大按钮
+   IDEA   一年级识字本：每个字写在田字格里，上面标拼音
+   PICTURE 轮到你时，六个田字格大字按钮就是整页的主角
+   COLOUR 白纸 + 墨色；顶部一条自己队伍的颜色（番茄红或天蓝）；高亮用太阳黄
+   TYPE   霞鹜文楷 GB（规范楷体）写汉字；拼音和小提示用系统圆体
+   LAYOUT 顶部色条写队名；下面一次只放一件事 */
+:root{color-scheme:light;--ink:#1d2233;--muted:#5b6378;--grid:#f0a29a;--sun:#ffc928;--sc:#ef4b3f;--soft:#f4f6fb;
+ --kai:"LXGW WenKai Screen","Kaiti SC","STKaiti","KaiTi",serif;--ui:ui-rounded,"SF Pro Rounded",ui-sans-serif,system-ui,-apple-system,"PingFang SC",sans-serif}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
-body{background:#0b0726;color:#fff;font:20px/1.5 var(--kai);min-height:100vh;padding:max(14px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+body{background:#fff;color:var(--ink);font:20px/1.5 var(--kai);min-height:100vh}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
-[hidden]{display:none!important}
-ruby{ruby-position:over}
-.z{display:inline-grid;justify-items:center;margin:0 .06em;line-height:1.15}
-.z small{font:600 .48em/1.2 var(--ui);color:#d9d3ff;white-space:nowrap}
-.el[aria-pressed=true] .z small{color:#1a0533}
-.wrap{max-width:520px;margin:0 auto;display:grid;gap:18px}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:4px solid var(--sc);padding-bottom:8px}
-header b{font-weight:400;font-size:30px;color:var(--sc)}
-header small{font:14px var(--ui);color:#a99fd6}
-.card{border-radius:22px;background:#ffffff0c;padding:18px;display:grid;gap:14px}
-h1{margin:0;font-weight:400;font-size:34px;line-height:1.3;text-align:center}
-h2{margin:0;font-weight:400;font-size:22px;color:#d9d3ff}
+.wrap{max-width:520px;margin:0 auto;display:grid;gap:20px;padding:0 16px max(28px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--sc);color:#fff;margin:0 -16px;padding:max(12px,env(safe-area-inset-top)) 20px 12px}
+header b{font-weight:400;font-size:34px;line-height:1.2}
+header small{font:600 14px var(--ui);opacity:.85}
+.card{display:grid;gap:16px}
+h1{margin:0;font-weight:400;font-size:38px;line-height:1.3;text-align:center}
+h2{margin:6px 0 0;font-weight:400;font-size:24px;color:var(--muted)}
 p{margin:0}
-.muted{color:#d9d3ff;font-size:18px;text-align:center}
-.btn{min-height:60px;border-radius:18px;border:0;font-size:24px;padding:0 18px;background:var(--sc);color:#1a0533;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;text-decoration:none}
-.btn.ghost{background:#ffffff14;color:#fff}
-.btn.small{min-height:48px;font-size:20px}
+.muted{color:var(--muted);font:600 16px var(--ui);text-align:center}
+.btn{min-height:64px;border-radius:20px;border:0;font-size:28px;padding:0 18px;background:var(--sc);color:#fff;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;box-shadow:0 5px 0 color-mix(in srgb,var(--sc) 60%,#000)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 color-mix(in srgb,var(--sc) 60%,#000)}
+.btn.ghost{background:var(--soft);color:var(--ink);box-shadow:none}
+.btn.small{min-height:52px;font-size:22px}
 .btn:disabled{opacity:.5}
-.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.sides .btn{min-height:150px;font-size:48px}
-.btn:focus-visible,input:focus-visible,.el:focus-visible,.pick:focus-visible,.chip:focus-visible{outline:3px solid var(--gd);outline-offset:3px}
-.me{display:flex;align-items:center;gap:16px}
-.pic{width:88px;height:88px;flex:none;border-radius:50%;overflow:hidden;border:3px solid var(--sc);background:#231450}
+.btn svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.sides .btn{min-height:170px;font-size:56px;border-radius:28px}
+.btn:focus-visible,input:focus-visible,.el:focus-visible,.pick:focus-visible,.bigc:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+/* 田字格 */
+.tz{display:inline-grid;justify-items:center;vertical-align:bottom}
+.tz i{font:700 max(.34em,13px)/1.3 var(--ui);font-style:normal;color:var(--muted);white-space:nowrap}
+.tz b{display:grid;place-items:center;width:1.22em;height:1.22em;font-weight:400;line-height:1;margin-left:-2px;border:2px solid var(--grid);background:
+ repeating-linear-gradient(90deg,var(--grid) 0 4px,transparent 4px 8px) center/100% 1.5px no-repeat,
+ repeating-linear-gradient(0deg,var(--grid) 0 4px,transparent 4px 8px) center/1.5px 100% no-repeat,#fff}
+.tz:first-child b{margin-left:0}
+.word{display:inline-flex;align-items:flex-end}
+.me{display:flex;align-items:center;gap:16px;padding-top:4px}
+.pic{width:92px;height:92px;flex:none;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--sc) 16%,#fff)}
 .pic img,.pic svg{width:100%;height:100%;object-fit:cover;display:block}
-.me b{font-weight:400;font-size:40px;line-height:1.3;display:block}
-video,.shot{width:100%;border-radius:16px;background:#000;display:block;aspect-ratio:4/3;object-fit:cover}
+.me b{font-weight:400;font-size:40px;display:block}
+video,.shot{width:100%;border-radius:20px;background:#000;display:block;aspect-ratio:4/3;object-fit:cover}
 .scanbox{position:relative}
-.scanbox::after{content:"";position:absolute;inset:18%;border:3px solid var(--gd);border-radius:14px;box-shadow:0 0 0 999px #0007;pointer-events:none}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.pick{border:0;border-radius:18px;background:#ffffff10;padding:6px 4px 10px;display:grid;justify-items:center;font-size:22px;line-height:1.3}
-.pick svg{width:66px;height:66px}
+.scanbox::after{content:"";position:absolute;inset:18%;border:4px solid var(--sun);border-radius:14px;box-shadow:0 0 0 999px #0007;pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pick{border:0;border-radius:20px;background:var(--soft);padding:8px 2px 12px;display:grid;justify-items:center;gap:2px;font-size:26px}
+.pick svg{width:70px;height:70px}
 .row{display:flex;gap:8px}
-.row input{flex:1;min-height:56px;border-radius:16px;border:2px solid #ffffff40;background:#ffffff12;padding:0 14px;font-size:22px}
+.row input{flex:1;min-height:56px;border-radius:16px;border:2px solid #d5d9e4;background:#fff;padding:0 14px;font-size:20px}
 .row .btn{width:auto}
-.els{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.el{width:58px;height:64px;border-radius:16px;border:2px solid color-mix(in srgb,var(--c) 60%,transparent);background:color-mix(in srgb,var(--c) 16%,#0b0726);font-size:30px;line-height:1.1;padding:0}
-.el[aria-pressed=true]{background:var(--c);color:#1a0533;border-color:#fff}
-.big6{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.bigc{min-height:118px;border-radius:22px;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 18%,#0b0726);font-size:64px;line-height:1;padding:6px 0}
-.bigc .z small{font-size:.36em}
-.bigc:active{background:var(--c);color:#1a0533}
-.bigc:focus-visible{outline:3px solid var(--gd);outline-offset:3px}
-.turn{text-align:center;font-size:44px;color:var(--gd)}
-.mic{width:176px;height:176px;margin:4px auto;border-radius:50%;border:0;display:grid;place-items:center;background:radial-gradient(circle at 38% 32%,#fff,var(--gd) 30%,#ff7a00 80%);box-shadow:0 0 0 10px #0b0726,0 0 0 15px var(--gd);touch-action:none;-webkit-user-select:none;user-select:none}
-.mic svg{width:42%;height:42%;fill:#3a0e00}
-.mic.live{background:radial-gradient(circle at 38% 32%,#fff,#ff3da5 40%,#a3005e);animation:pulse 1s infinite}
-.mic.live svg{fill:#fff}
-@keyframes pulse{50%{box-shadow:0 0 0 10px #0b0726,0 0 0 24px #ff3da5}}
-.heard{text-align:center;font-size:30px;min-height:1.5em}
-.wait{text-align:center;font-size:32px;color:#d9d3ff;padding:24px 0}
-.msg{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:14px 16px;border-radius:16px;background:#1b0f3d;border:2px solid var(--gd);font-size:22px;text-align:center;z-index:9}
-.tip{font:14px var(--ui);color:#a99fd6;text-align:center}
-.tip a{color:#38e1ff}
+.els{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.el{border:3px solid var(--c);border-radius:18px;background:#fff;font-size:44px;padding:4px 8px 8px;line-height:1}
+.el[aria-pressed=true]{background:var(--c);box-shadow:0 0 0 4px var(--sun)}
+.big6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.bigc{border:0;border-radius:24px;background:color-mix(in srgb,var(--c) 22%,#fff);padding:10px 0 14px;font-size:72px;line-height:1;box-shadow:0 5px 0 color-mix(in srgb,var(--c) 55%,#fff)}
+.bigc:active{transform:translateY(3px);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 55%,#fff)}
+.turn{text-align:center;font-size:48px;line-height:1.2}
+.turn::after{content:"";display:block;width:72px;height:6px;border-radius:3px;background:var(--sun);margin:8px auto 0}
+.mic{width:150px;height:150px;margin:0 auto;border-radius:50%;border:0;display:grid;place-items:center;background:var(--sc);box-shadow:0 7px 0 color-mix(in srgb,var(--sc) 60%,#000);touch-action:none;-webkit-user-select:none;user-select:none}
+.mic svg{width:44%;height:44%;fill:#fff}
+.mic.live{background:var(--sun);animation:pulse 1s infinite}
+.mic.live svg{fill:var(--ink)}
+@keyframes pulse{50%{box-shadow:0 7px 0 #b38600,0 0 0 16px #ffc92855}}
+.heard{text-align:center;font-size:32px;min-height:1.5em}
+.heard:empty{display:none}
+.wait{text-align:center;font-size:40px;padding:40px 0 20px}
+.msg{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:14px 16px;border-radius:18px;background:var(--ink);color:#fff;font-size:24px;text-align:center;z-index:9}
+.tip{font:600 14px var(--ui);color:var(--muted);text-align:center}
+.tip a{color:var(--sc)}
 .file{position:relative;overflow:hidden}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
-details summary{cursor:pointer;color:#a99fd6;font:15px var(--ui)}
+details summary{cursor:pointer;color:var(--muted);font:600 15px var(--ui)}
 details form{margin-top:10px}
+@media(prefers-reduced-motion:reduce){.mic.live{animation:none}}
 </style>
 </head>
 <body>
@@ -81,8 +94,8 @@ details form{margin-top:10px}
   <section id="vSide" hidden>
     <h1>你是哪一方？</h1>
     <div class="sides" style="margin-top:16px">
-      <button class="btn" style="background:#ff4d6d" data-side="red">红方</button>
-      <button class="btn" style="background:#38e1ff" data-side="blue">蓝方</button>
+      <button class="btn" style="--sc:#ef4b3f;background:var(--sc)" data-side="red">红方</button>
+      <button class="btn" style="--sc:#2f7de1;background:var(--sc)" data-side="blue">蓝方</button>
     </div>
   </section>
 
@@ -90,8 +103,8 @@ details form{margin-top:10px}
   <section id="vScan" class="card" hidden>
     <h1>扫卡片</h1>
     <div class="scanbox" id="liveBox" hidden><video id="vid" playsinline muted></video></div>
-    <button class="btn" id="liveBtn" hidden>📷 扫一扫</button>
-    <label class="btn file" id="shotBtn">📸 拍卡片<input type="file" accept="image/*" capture="environment" id="shot"></label>
+    <button class="btn" id="liveBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M3 12h18"/></svg>扫一扫</button>
+    <label class="btn file" id="shotBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍卡片<input type="file" accept="image/*" capture="environment" id="shot"></label>
     <p class="muted">对准卡上的码</p>
     <details><summary>手动输入卡号</summary><form class="row" id="codeF" style="margin-top:10px"><input id="codeI" placeholder="卡号" autocomplete="off" aria-label="卡号"><button class="btn small">好</button></form></details>
     <h2 style="margin-top:6px">没有卡？选一个</h2>
@@ -144,12 +157,12 @@ details form{margin-top:10px}
 {
 const {C,byId,draw,ELEM,CAT}=SHARED;
 const $=id=>document.getElementById(id);
-const SC={red:'#ff4d6d',blue:'#38e1ff'},SN={red:'红方',blue:'蓝方'};
+const SC={red:'#ef4b3f',blue:'#2f7de1'},SN={red:'红方',blue:'蓝方'};
 const q=new URLSearchParams(location.search);
 let side=q.get('side')||localStorage.getItem('dzgf.side');if(!SC[side])side=null;
 let G=null,pending=null,regPhoto=null,regEl='fire',busy=false;
 const esc=s=>String(s).replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'}[c]));
-const rb=(t,py)=>[...String(t)].map((ch,i)=>py&&py[i]?`<span class="z"><small>${esc(py[i])}</small>${esc(ch)}</span>`:esc(ch)).join('');
+const rb=(t,py)=>`<span class="word">${[...String(t)].map((ch,i)=>`<span class="tz"><i>${esc(py&&py[i]||'\u00a0')}</i><b>${esc(ch)}</b></span>`).join('')}</span>`;
 let CATA=null;
 const toast=(t,ms=2600)=>{const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>m.hidden=true,ms)};
 const post=(p,b)=>fetch(p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({side,...b})}).then(r=>r.json()).catch(()=>({error:'连不上服务器，看看 Wi-Fi'}));
