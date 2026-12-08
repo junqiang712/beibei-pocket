@@ -34,6 +34,60 @@ const draw=c=>{const f=F[c.id](c);const[x1,y1,x2,y2,r]=c.eyes||[48,64,72,64,7];c
  return `<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="108" rx="32" ry="6" fill="#000" opacity=".18"/>${f[0]}<ellipse cx="46" cy="102" rx="9" ry="5.5" fill="${c.dark}"/><ellipse cx="74" cy="102" rx="9" ry="5.5" fill="${c.dark}"/><ellipse cx="60" cy="72" rx="${rx}" ry="${ry}" fill="${c.body}"/><ellipse cx="60" cy="72" rx="${rx}" ry="${ry}" fill="url(#shine)"/><ellipse cx="60" cy="${72+ry*.38}" rx="${rx*.58}" ry="${ry*.5}" fill="${c.belly}"/>${f[1]}${eye(x1,y1)}${eye(x2,y2)}<ellipse cx="${x1-9}" cy="${y1+12}" rx="6" ry="4" fill="#ff7aa2" opacity=".55"/><ellipse cx="${x2+9}" cy="${y2+12}" rx="6" ry="4" fill="#ff7aa2" opacity=".55"/>${c.id==='hornbill'?'':`<path d="M55 ${y1+15}Q60 ${y1+20} 65 ${y1+15}" stroke="#2a1a12" stroke-width="2.2" fill="none" stroke-linecap="round"/>`}</svg>`};
 
 
+/* ---------- 画画变小精灵：AI 看孩子的画，从这些零件里挑，拼成和内置小精灵同一画风的角色 ---------- */
+const EARS=['none','round','pointy','long','horns','cat'];
+const EXTRA=['none','wings','tail','spikes','leaf','flame','antenna','fins','crown','shell'];
+const MARK=['none','belly','spots','stripes','star'];
+const BODY={round:[34,32],tall:[30,36],wide:[40,28],small:[28,27]};
+F.custom=c=>{const b=c.body,d=c.dark,l=c.belly;let back='',front='';
+ const ear={round:`<circle cx="34" cy="46" r="11" fill="${d}"/><circle cx="34" cy="46" r="5" fill="${l}"/>`,
+  pointy:`<path d="M30 58L26 24L52 44z" fill="${b}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/><path d="M33 48L31 33L44 43z" fill="${l}"/>`,
+  long:`<ellipse cx="44" cy="24" rx="9" ry="24" fill="${b}" transform="rotate(-14 44 32)"/><ellipse cx="44" cy="26" rx="4" ry="15" fill="${l}" transform="rotate(-14 44 32)"/>`,
+  horns:`<path d="M44 46Q30 34 34 16Q42 30 52 42z" fill="#ffe7a3" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>`,
+  cat:`<path d="M28 56L30 30L50 44z" fill="${d}"/>`}[c.ears];
+ if(ear)back+=ear+mir(ear);
+ const ex=c.extra;
+ if(ex==='wings'){const w=`<path d="M30 66Q4 44 6 70Q8 88 30 82z" fill="${l}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>`;back+=w+mir(w)}
+ if(ex==='tail')back+=`<path d="M86 92Q116 96 112 64Q106 84 86 82z" fill="${d}"/>`;
+ if(ex==='spikes'){let t='';for(const a of [-60,-30,0,30,60])t+=`<path d="M52 44L60 24L68 44z" transform="rotate(${a} 60 72)"/>`;back+=`<g fill="${d}">${t}</g>`}
+ if(ex==='fins'){const f=`<path d="M28 80L8 92L30 92z" fill="${d}"/>`;back+=f+mir(f)}
+ if(ex==='shell')back+=`<ellipse cx="60" cy="68" rx="${c.shape[0]+10}" ry="${c.shape[1]+8}" fill="${d}"/>`;
+ if(ex==='leaf')front+=`<path d="M60 44Q70 26 88 28Q76 46 60 44z" fill="#3fae49" stroke="#1f6e2a" stroke-width="2"/>`;
+ if(ex==='flame')front+=`<path d="M60 18C72 30 78 38 72 50C68 42 64 44 64 50C58 40 50 42 52 50C42 40 48 28 60 18z" fill="#ffc93f" stroke="#d2611a" stroke-width="2"/>`;
+ if(ex==='antenna'){const a=`<path d="M52 44Q48 28 40 22" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="40" cy="22" r="5" fill="${l}" stroke="${d}" stroke-width="2"/>`;front+=a+mir(a)}
+ if(ex==='crown')front+=`<path d="M46 46L44 30L53 38L60 26L67 38L76 30L74 46z" fill="#ffd23f" stroke="#c48a00" stroke-width="2" stroke-linejoin="round"/>`;
+ const m=c.mark,ry=c.shape[1];
+ if(m==='belly')front+=`<ellipse cx="60" cy="${72+ry*.38}" rx="${c.shape[0]*.58}" ry="${ry*.46}" fill="${l}"/>`;
+ if(m==='spots')front+=`<g fill="${d}" opacity=".55"><circle cx="36" cy="80" r="5"/><circle cx="86" cy="76" r="6"/><circle cx="78" cy="92" r="3.5"/><circle cx="44" cy="94" r="3"/></g>`;
+ if(m==='stripes')front+=`<g stroke="${d}" stroke-width="4" stroke-linecap="round" opacity=".6" fill="none"><path d="M32 74h9M30 84h10M88 74h-9M90 84h-10"/></g>`;
+ if(m==='star')front+=`<path d="M60 80l3.5 7 7.5 1-5.5 5 1.5 7.5-7-3.7-7 3.7 1.5-7.5-5.5-5 7.5-1z" fill="${l}"/>`;
+ return[back,front]};
+const ELS=['wind','fire','water','earth','thunder','electric'];
+/* 把 AI 回来的东西（或者 null）整理成安全的角色数据；不合法的字段都换成随机的合法值 */
+const mkLook=(o,seed)=>{o=o&&typeof o==='object'?o:{};const hex=/^#[0-9a-f]{6}$/i;const col=(v,d)=>typeof v==='string'&&hex.test(v)?v:d;
+ const one=(v,a)=>a.includes(v)?v:pick(a);const e=one(o.element,ELS);const base=ELEM[e].c[0];
+ const nm=typeof o.name==='string'?o.name.replace(/[^\p{Script=Han}]/gu,'').slice(0,4):'';
+ return{id:'custom',name:nm.length>=2?nm:ELEM[e].n+pick(['宝','宝宝','小子','球球','豆豆']),element:e,
+  body:col(o.body,base),belly:col(o.belly,'#fff4dc'),dark:col(o.dark,'#3a2a2a'),shape:BODY[o.shape]||BODY.round,
+  ears:one(o.ears,EARS),extra:one(o.extra,EXTRA),mark:one(o.mark,MARK),ring:o.eyes==='big'?1:0,
+  eyes:o.eyes==='big'?[47,64,73,64,6]:undefined,desc:typeof o.desc==='string'?o.desc.slice(0,20):''}};
+/* 一张卡用哪个画像：画画生成的 look 优先，其次内置 */
+const look=card=>card&&(card.look||(card.builtin&&byId(card.builtin)))||null;
+const drawPrompt=`这是一个小朋友画的画（可能是手绘的怪兽、动物或任何东西）。请把它变成儿童对战游戏里的一只可爱小精灵。
+画风是圆滚滚的身体加零件，你只需要挑零件和颜色。尽量贴近画里的颜色、形状和特征。只输出一个 JSON 对象，不要其他文字。
+字段：
+name：小精灵的名字，2到3个汉字，只用小学一年级就会的简单字（比如 大 小 山 石 火 水 风 花 鸟 星 云 宝 球 牛 羊 马 虫 鱼 月 日 雨 电 雷 土）
+element：wind fire water earth thunder electric 选最像的一个
+body：身体主色 #rrggbb，用画里最主要的颜色，要鲜艳
+belly：肚子和耳朵内侧的浅色 #rrggbb
+dark：深色描边/斑点色 #rrggbb
+shape：round tall wide small 选一个
+ears：none round pointy long horns cat 选一个
+extra：none wings tail spikes leaf flame antenna fins crown shell 选一个最明显的特征
+mark：none belly spots stripes star 选一个
+eyes：normal 或 big
+desc：一句温柔的介绍，不超过12个字，用简单的字`;
+
 const SHAPES=['beam','flame','comet','orbs','meteor','bolt','chain','jet','wave','tornado','blades','slash','pillar','quake','boulder','vines','rain','holy','explosion','swarm','vortex'];
 const PARTS=['dot','star','heart','petal','shard','bubble','spark','rock'];
 const ELEM={
@@ -77,6 +131,6 @@ count：1到3，东西有多少
 creativity：1到10，想象力评分，要鼓励小朋友，通常给6以上，特别新奇的给9或10
 shout：温柔活泼的小姐姐解说，用简单的字，不超过10个字
 comment：温柔地夸奖小朋友的想象力，不超过14个字`;
-const api={C,byId,draw,SHAPES,PARTS,ELEM,SHOUT,CAT,catSpec,local,clean,designPrompt};
+const api={C,byId,draw,mkLook,look,drawPrompt,EARS,EXTRA,MARK,SHAPES,PARTS,ELEM,SHOUT,CAT,catSpec,local,clean,designPrompt};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.SHARED=api;
 })(this);

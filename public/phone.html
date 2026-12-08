@@ -87,6 +87,12 @@ video,.shot{width:100%;border-radius:20px;background:#000;display:block;aspect-r
 .tip{font:600 14px var(--ui);color:var(--muted);text-align:center}
 .tip a{color:var(--sc)}
 .file{position:relative;overflow:hidden}
+.me .pic{position:relative;overflow:visible!important}
+.me .pic .orig{position:absolute;right:-14px;bottom:-10px;width:38%!important;height:auto!important;aspect-ratio:auto!important;border:6px solid #fff;border-radius:6px;box-shadow:0 4px 12px #0003;transform:rotate(8deg);background:#fff}
+.btn.draw{background:#ffc928;color:var(--ink);box-shadow:0 5px 0 #c99a00}
+.shot.magic{background:#fff;object-fit:contain;animation:wob 1.2s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(-3deg) scale(1.04);filter:brightness(1.15) saturate(1.3)}}
+@media (prefers-reduced-motion:reduce){.shot.magic{animation:none}}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 details summary{cursor:pointer;color:var(--muted);font:600 15px var(--ui)}
 details form{margin-top:10px}
@@ -112,7 +118,8 @@ details form{margin-top:10px}
     <div class="scanbox" id="liveBox" hidden><video id="vid" playsinline muted></video></div>
     <button class="btn" id="liveBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M3 12h18"/></svg>扫一扫</button>
     <label class="btn file" id="shotBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍卡片<input type="file" accept="image/*" capture="environment" id="shot"></label>
-        <hr class="sep">
+    <label class="btn file draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg>拍我的画<input type="file" accept="image/*" capture="environment" id="drawIn"></label>
+    <hr class="sep">
     <div class="grid" id="picks"></div>
     <details><summary>手动输入卡号</summary><form class="row" id="codeF" style="margin-top:10px"><input id="codeI" placeholder="卡号" autocomplete="off" aria-label="卡号"><button class="btn small">好</button></form></details>
   </section>
@@ -122,6 +129,8 @@ details form{margin-top:10px}
     <h1>新卡片！起个名字</h1>
     <img class="shot" id="regImg" alt="卡片照片">
     <label class="btn ghost small file">重新拍角色照片<input type="file" accept="image/*" capture="environment" id="reshot"></label>
+    <label class="btn file draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg>拍我的画，变出小精灵<input type="file" accept="image/*" capture="environment" id="drawReg"></label>
+    <p class="muted">或者自己起名字</p>
     <div class="row"><input id="regName" maxlength="8" placeholder="角色名字" aria-label="角色名字"></div>
     <h2>选一个</h2>
     <div class="els" id="regEl"></div>
@@ -132,6 +141,12 @@ details form{margin-top:10px}
   <!-- 我的卡 + 血量 -->
   <section id="vMe" class="card" hidden>
     <div class="me"><div class="pic" id="mePic"></div></div>
+  </section>
+
+  <!-- 画变小精灵 -->
+  <section id="vMagic" class="card" hidden>
+    <img class="shot magic" id="magicImg" alt="你的画">
+    <h1>变变变……</h1>
   </section>
 
   <!-- 等待 -->
@@ -172,7 +187,7 @@ const rb=(t,py)=>`<span class="word">${[...String(t)].map((ch,i)=>`<span class="
 let CATA=null;
 const toast=(t,ms=2600)=>{const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>m.hidden=true,ms)};
 const post=(p,b)=>fetch(p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({side,...b})}).then(r=>r.json()).catch(()=>({error:'连不上服务器，看看 Wi-Fi'}));
-const views=['vSide','vScan','vReg','vMe','vWait','vCast','vOver'];
+const views=['vSide','vScan','vReg','vMagic','vMe','vWait','vCast','vOver'];
 const show=(...ids)=>{for(const v of views)$(v).hidden=!ids.includes(v)};
 
 /* ---------- 扫码 ---------- */
@@ -187,6 +202,14 @@ const decodeImage=img=>{const cv=$('work'),x=cv.getContext('2d',{willReadFrequen
 const loadFile=f=>new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=URL.createObjectURL(f)});
 $('shot').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('正在认卡……',8000);
  try{const img=await loadFile(f);const t=decodeImage(img);if(!t){toast('没认出来，再拍近一点、亮一点试试');return}got(cardCode(t),crop(img,img.width,img.height))}catch(err){toast('照片打不开，再拍一次吧')}});
+/* 拍孩子的画 → 服务器让 AI 变成小精灵 */
+let magic=false;
+const drawIt=async(f,code)=>{if(!f||magic)return;magic=true;const img=await loadFile(f);const w=img.width,h=img.height,k=Math.min(1,900/Math.max(w,h));
+ const cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);const data=cv.toDataURL('image/jpeg',.85);
+ $('magicImg').src=data;show('vMagic');const r=await post('/api/draw',{img:data,code});magic=false;
+ if(r.error){toast(r.error);render();return}pending=null;toast(`${r.card.name} 出来啦！`,2400);navigator.vibrate&&navigator.vibrate([60,40,60,40,160]);render()};
+$('drawIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';drawIt(f)});
+$('drawReg').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';drawIt(f,pending)});
 $('reshot').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const img=await loadFile(f);regPhoto=crop(img,img.width,img.height);$('regImg').src=regPhoto});
 $('codeF').addEventListener('submit',e=>{e.preventDefault();const v=$('codeI').value.trim();if(v){$('codeI').value='';got(v,null)}});
 
@@ -243,13 +266,13 @@ $('again').addEventListener('click',()=>post('/api/again',{}));
 /* ---------- 画面 ---------- */
 const meCard=()=>G&&side&&G.card[side];
 let lastTurn=null;
-const render=()=>{if(!side){show('vSide');return}
+const render=()=>{if(!side){show('vSide');return}if(magic){show('vMagic');return}
  const me=meCard();document.documentElement.style.setProperty('--sc',SC[side]);$('sideT').textContent=SN[side];
  if(!G)return;
  $('tip').hidden=!!me;
  if(!me){stopLive();show(pending?'vReg':'vScan');if(!stream)$('liveBtn').hidden=!canLive;return}
  if(pending)pending=null;
- $('mePic').innerHTML=me.builtin?draw(byId(me.builtin)):me.img?`<img src="${esc(me.img)}" alt="">`:'';
+ $('mePic').innerHTML=(SHARED.look(me)?draw(SHARED.look(me)):me.img?`<img src="${esc(me.img)}" alt="">`:'')+(me.drawing?`<img class="orig" src="${esc(me.drawing)}" alt="你的画">`:'');
  if(G.phase==='lobby'){show('vMe','vWait');$('change').hidden=false;$('waitT').textContent='等一等';return}
  if(G.phase==='over'){show('vMe','vOver');$('overT').textContent=G.winner===side?'你赢了！':'';return}
  const mine=G.turn===side&&!G.busy;

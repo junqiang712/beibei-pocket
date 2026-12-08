@@ -104,6 +104,33 @@ const design = async (heroName, text) => {
   }
 };
 
+/* 孩子画的画 → AI 挑零件和颜色 → 和内置小精灵同一画风的新角色。没有 Claude 时随机拼一只。 */
+const imagine = async b64 => {
+  if (!claude) return SHARED.mkLook(null);
+  try {
+    const r = await claude.beta.messages.create({
+      model: MODEL,
+      max_tokens: 4000,
+      output_config: { effort: 'low' },
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
+        { type: 'text', text: SHARED.drawPrompt },
+      ] }],
+    });
+    if (r.stop_reason === 'refusal') return SHARED.mkLook(null);
+    const out = r.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const m = out.match(/\{[\s\S]*\}/);
+    return SHARED.mkLook(m ? JSON.parse(m[0]) : null);
+  } catch (e) {
+    const A = (await import('@anthropic-ai/sdk')).default;
+    if (e instanceof A.AuthenticationError || e instanceof A.PermissionDeniedError || !(e instanceof A.APIError)) claude = null;
+    console.log('· Claude 这次没看懂画，随机拼一只：', e.message || e);
+    return SHARED.mkLook(null);
+  }
+};
+
 /* ---------- 出招流程 ---------- */
 let castSeq = 0;
 const finishCast = id => {
@@ -208,6 +235,18 @@ const handler = async (req, res) => {
         else if (cards[code]) img = cards[code].img;
         cards[code] = { code, name, element, img }; saveCards();
         setCard(side, cards[code]); return json(res, 200, { ok: true, card: cards[code] });
+      }
+      if (p === '/api/draw') {
+        if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
+        const m = String(b.img || '').match(/^data:image\/jpeg;base64,(.+)$/);
+        if (!m) return json(res, 400, { error: '没有拍到画' });
+        const fn = Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '.jpg';
+        fs.writeFileSync(path.join(IMG, fn), Buffer.from(m[1], 'base64'));
+        const look = await imagine(m[1]);
+        const code = cleanCode(b.code);
+        const card = { code: code || undefined, name: look.name, element: look.element, look, drawing: '/img/' + fn };
+        if (code) { cards[code] = card; saveCards(); }  // 刚扫的新卡：把画出来的小精灵记在这张卡上
+        setCard(side, card); return json(res, 200, { ok: true, card });
       }
       if (p === '/api/pick') {
         if (!side) return json(res, 400, { error: '先选红方还是蓝方' });

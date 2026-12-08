@@ -333,9 +333,9 @@ const type=async(t,read=true)=>{const tok=++lineTok;lineNow=t;const el=$('line')
 
 /* 角色图：内置小精灵或卡片照片 */
 const SPR={red:null,blue:null},sprKey={red:'',blue:''};
-const setSprite=(side,card)=>{const key=card?(card.builtin||card.img||card.name):'';if(sprKey[side]===key)return;sprKey[side]=key;
- if(!card){SPR[side]=null;return}const i=new Image();i.photo=!card.builtin&&!!card.img;
- i.src=card.builtin?svgSrc(byId(card.builtin)):card.img||svgSrc(byId(card.element==='water'?'otter':card.element==='grass'?'orchid':'satay'));SPR[side]=i};
+const setSprite=(side,card)=>{const key=card?(card.builtin||card.drawing||card.img||card.name):'';if(sprKey[side]===key)return;sprKey[side]=key;
+ if(!card){SPR[side]=null;return}const i=new Image();const lk=SHARED.look(card);i.photo=!lk&&!!card.img;
+ i.src=lk?svgSrc(lk):card.img||svgSrc(byId(card.element==='water'?'otter':card.element==='grass'?'orchid':'satay'));SPR[side]=i};
 const sprite=(c,img,s,mirrored,col)=>{if(!img.photo){c.drawImage(img,-s/2,-s/2,s,s);return}
  if(mirrored)c.scale(-1,1);const r=s*.42;c.save();c.beginPath();c.arc(0,0,r,0,6.283);c.clip();const iw=img.naturalWidth||1,ih=img.naturalHeight||1,k=2*r/Math.min(iw,ih);c.drawImage(img,-iw*k/2,-ih*k/2,iw*k,ih*k);c.restore();
  c.lineWidth=s*.035;c.strokeStyle='#fff';c.shadowColor=col;c.shadowBlur=30;c.beginPath();c.arc(0,0,r,0,6.283);c.stroke();c.shadowBlur=0};
@@ -388,7 +388,7 @@ const play=async m=>{playing=m.id;render();const s=m.spec,side=m.side,foe=side==
  playing=null;lastKey='';fetch('/api/done',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:m.id})}).catch(()=>{})};
 
 /* 大厅和状态 */
-const cardHtml=c=>c?`<div class="pic">${c.builtin?draw(byId(c.builtin)):c.img?`<img src="${esc(c.img)}" alt="">`:''}</div>`:'';
+const cardHtml=c=>c?`<div class="pic">${SHARED.look(c)?draw(SHARED.look(c)):c.img?`<img src="${esc(c.img)}" alt="">`:''}</div>`:'';
 const render=()=>{if(!G)return;
  for(const s of ['red','blue']){const k=SIDE[s].k,c=G.card[s];setSprite(s,c);$('c'+k).innerHTML=cardHtml(c);$('n'+k).innerHTML=c?ruby(c.name,c.py):''}
  const bat=G.phase==='battle'||(G.phase==='over'&&!!playing)||!!playing;$('iRed').hidden=$('iBlue').hidden=$('box').hidden=!bat;
