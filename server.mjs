@@ -35,7 +35,7 @@ const IP = process.env.HOST_IP || lanIp();
 let cards = {};
 try { cards = JSON.parse(fs.readFileSync(CARDS, 'utf8')); } catch {}
 const saveCards = () => fs.writeFileSync(CARDS, JSON.stringify(cards, null, 1));
-const TYPE2EL = { fire: 'fire', water: 'water', grass: 'grass' };
+const TYPE2EL = { fire: 'fire', water: 'water', grass: 'wind' };
 const builtinCard = id => { const c = SHARED.byId(id); return c && { builtin: c.id, name: c.name, element: TYPE2EL[c.type] }; };
 const cleanCode = c => String(c || '').trim().slice(0, 200);
 

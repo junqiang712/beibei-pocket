@@ -42,27 +42,20 @@ const ELEM={
  water:{n:'水',c:['#0066ff','#00d0ff','#e0fbff'],p:'bubble'},
  earth:{n:'土',c:['#8a4b14','#d89a4a','#ffe2a8'],p:'rock'},
  thunder:{n:'雷',c:['#5b3cff','#b9a8ff','#ffffff'],p:'spark'},
- electric:{n:'电',c:['#ffc400','#fff36b','#ffffff'],p:'spark'},
- ice:{n:'冰',c:['#0094ff','#8ff5ff','#ffffff'],p:'shard'},
- grass:{n:'草',c:['#1fae3a','#b6ff4d','#fffbd0'],p:'petal'},
- light:{n:'光',c:['#ffb300','#fffbe0','#ffffff'],p:'star'},
- dark:{n:'暗',c:['#6a00ff','#ff2bd6','#ffd6ff'],p:'dot'}
+ electric:{n:'电',c:['#ffc400','#fff36b','#ffffff'],p:'spark'}
 };
-const SHOUT={wind:'呼呼呼，大风吹过来啦！',fire:'哇，火热热的一招来啦！',water:'哗啦啦，水花好大呀！',earth:'轰隆隆，大地在摇晃哦！',thunder:'咔嚓！天上打雷啦！',electric:'噼里啪啦，电到啦！',ice:'好冷好冷，冻住啦！',grass:'看，植物朋友来帮忙啦！',light:'哇，亮晶晶的好漂亮呀！',dark:'神秘的力量出现啦！'};
+const SHOUT={wind:'呼呼呼，大风来了！',fire:'哇，好大的火！',water:'哗啦啦，水来了！',earth:'轰隆隆，大石头！',thunder:'咔嚓，打雷了！',electric:'噼里啪啦，电到了！'};
+/* 招式名只用一年级就会学到的字，每个名字里都有这个元素的字，多看几遍就认识了 */
 const CAT=[
- ['wind','风刃连斩','blades'],['wind','龙卷旋风','tornado'],['wind','疾风斩','slash','spark'],
- ['fire','烈焰喷射','flame'],['fire','超级大火球','comet'],['fire','陨石火雨','meteor'],['fire','爆炎冲击','explosion'],
- ['water','高压水炮','jet'],['water','巨浪拍岸','wave'],['water','泡泡风暴','swarm'],['water','漩涡水龙卷','tornado'],
- ['earth','大地震动','quake'],['earth','巨石砸落','boulder'],['earth','地刺突袭','pillar'],
- ['thunder','天雷降临','bolt'],['thunder','雷霆爆裂','bolt','dot','explosion'],
- ['electric','闪电链','chain'],['electric','电光连发弹','orbs'],['electric','电流冲击波','wave'],
- ['ice','冰柱冲击','pillar'],['ice','冰晶雨','rain'],['ice','暴风雪','tornado'],
- ['grass','藤蔓缠绕','vines'],['grass','花瓣风暴','swarm'],['grass','叶片飞镖','blades'],
- ['light','圣光之柱','holy'],['light','星光闪耀','swarm'],['light','光之炮','beam'],
- ['dark','黑洞漩涡','vortex'],['dark','暗影冲击','orbs']
+ ['wind','大风吹','tornado'],['wind','风刀飞飞','blades'],
+ ['fire','大火球','comet'],['fire','火从天上来','meteor'],
+ ['water','大水花','wave'],['water','水泡泡','swarm'],
+ ['earth','大石头','boulder'],['earth','土山长高','pillar'],
+ ['thunder','天上打雷','bolt'],['thunder','雷声大大','bolt','dot','explosion'],
+ ['electric','电光球','orbs'],['electric','一道电光','chain']
 ];
 const catSpec=([e,name,shape,p,shape2])=>({name,element:e,shape,shape2:shape2||'none',particle:p||ELEM[e].p,colors:ELEM[e].c,size:2,count:2,creativity:6,shout:SHOUT[e],comment:'经典招式，好帅呀！',said:name,cat:1});
-const KW=[[/风|旋风|吹/,'wind'],[/火|焰|炎|烧|熔岩|太阳/,'fire'],[/水|海|浪|雨|泡/,'water'],[/土|石|岩|地震|山|沙|大地/,'earth'],[/雷|霹雳/,'thunder'],[/电|伏特|闪电/,'electric'],[/冰|雪|冻|霜/,'ice'],[/花|叶|草|树|藤|榴莲/,'grass'],[/光|圣|星|金/,'light'],[/暗|影|黑|夜|洞/,'dark']];
+const KW=[[/风|旋风|吹|飞|刀|叶|花|草|树|藤/,'wind'],[/火|焰|炎|烧|熔岩|太阳|热/,'fire'],[/水|海|浪|雨|泡|冰|雪|冻|霜/,'water'],[/土|石|岩|地震|山|沙|大地|地/,'earth'],[/雷|霹雳|暗|影|黑|夜|洞/,'thunder'],[/电|伏特|闪电|光|星|金/,'electric']];
 const SK=[[/喷火|喷射|火焰喷/,'flame'],[/火球|能量球|大球/,'comet'],[/闪电|雷劈|天雷|落雷|打雷/,'bolt'],[/电流|电链|连锁/,'chain'],[/水枪|水炮|水柱/,'jet'],[/风刃|叶片|飞镖|回旋/,'blades'],[/地震|裂地|震动/,'quake'],[/巨石|石头|岩石|大石/,'boulder'],[/藤|缠/,'vines'],[/光柱|圣光/,'holy'],[/黑洞|漩涡|吸/,'vortex'],[/光束|激光|炮|射线/,'beam'],[/陨石|流星|天上|掉下|天降|砸/,'meteor'],[/龙卷|旋风/,'tornado'],[/柱|刺|尖/,'pillar'],[/球|弹|追踪/,'orbs'],[/斩|剑|刀|劈|砍|爪/,'slash'],[/浪|波|海啸|冲击/,'wave'],[/爆|炸|轰/,'explosion'],[/箭|冰雨|下雨/,'rain'],[/只|群|一百|很多|一堆/,'swarm']];
 const PK=[[/星/,'star'],[/心/,'heart'],[/花|瓣|叶/,'petal'],[/冰|晶|刺|剑/,'shard'],[/泡/,'bubble'],[/电|雷|闪|火花/,'spark'],[/石|岩/,'rock']];
 const local=t=>{const e=(KW.find(k=>k[0].test(t))||[0,pick(Object.keys(ELEM))])[1],sh=SK.filter(k=>k[0].test(t)).map(k=>k[1]);const p=(PK.find(k=>k[0].test(t))||[0,ELEM[e].p])[1];
@@ -73,8 +66,8 @@ const clean=(o,t)=>{const f=local(t);o=o&&typeof o==='object'?o:{};const hex=/^#
 const designPrompt=(heroName,t)=>`你是儿童街机对战游戏的必杀技设计师。一个小朋友喊出了自己想象的技能，请把它变成特效参数。只输出一个 JSON 对象，不要任何其他文字。
 出招的小精灵：${heroName}。小朋友说的话：「${t}」
 字段：
-name：技能名，4到6个汉字，响亮好记。小朋友正在学认字，请尽量用小学一二年级就会学到的常用字，少用生僻字，尽量保留孩子原话里的词
-element：从 wind(风) fire(火) water(水) earth(土) thunder(雷) electric(电) ice(冰) grass(草) light(光) dark(暗) 中选最符合的一个
+name：技能名，3到5个汉字。小朋友刚开始学认字，只用小学一年级就会学到的简单常用字（比如 大 小 天 上 下 山 石 风 火 水 土 雷 电 花 鸟 飞 来 了），最好包含所选元素的那个字，尽量保留孩子原话里的词
+element：从 wind(风) fire(火) water(水) earth(土) thunder(雷) electric(电) 中选最符合的一个
 shape：从下面选最贴切的一个：beam(光束) flame(喷火或喷射) comet(一颗巨大的球) orbs(连发的追踪弹) meteor(从天而降的一群陨石) bolt(天上劈下的闪电) chain(连到对手身上的电流) jet(高压水柱) wave(巨浪或冲击波) tornado(龙卷) blades(飞出去的风刃或叶片) slash(近身斩击) pillar(地面冲出的柱子或尖刺) quake(地震裂地掀起石块) boulder(巨石砸下) vines(藤蔓缠绕) rain(箭雨或冰雨从天而降) holy(天上照下的光柱) explosion(大爆炸) swarm(一大群小东西飞过去) vortex(黑洞漩涡)
 shape2：可以再选一个形状组合起来更华丽，不需要就填 none
 particle：从 dot star heart petal shard bubble spark rock 中选一个，最像技能里的小东西
@@ -82,7 +75,7 @@ colors：3个十六进制颜色，从主色到高光，鲜艳并符合描述
 size：1到3，技能有多大
 count：1到3，东西有多少
 creativity：1到10，想象力评分，要鼓励小朋友，通常给6以上，特别新奇的给9或10
-shout：温柔可爱又活泼的小姐姐解说，像在给小朋友加油，可以用"哇""好厉害呀""冲呀"这类语气词，不超过18个字
+shout：温柔活泼的小姐姐解说，用简单的字，不超过10个字
 comment：温柔地夸奖小朋友的想象力，不超过14个字`;
 const api={C,byId,draw,SHAPES,PARTS,ELEM,SHOUT,CAT,catSpec,local,clean,designPrompt};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.SHARED=api;

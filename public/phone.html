@@ -51,9 +51,11 @@ video,.shot{width:100%;border-radius:16px;background:#000;display:block;aspect-r
 .els{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .el{width:58px;height:64px;border-radius:16px;border:2px solid color-mix(in srgb,var(--c) 60%,transparent);background:color-mix(in srgb,var(--c) 16%,#0b0726);font-size:30px;line-height:1.1;padding:0}
 .el[aria-pressed=true]{background:var(--c);color:#1a0533;border-color:#fff}
-.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.chip{min-height:76px;padding:6px 8px;border-radius:18px;border:2px solid color-mix(in srgb,var(--c) 60%,transparent);background:#ffffff0c;font-size:30px;line-height:1.2}
-.chip.wide{grid-column:1/-1}
+.big6{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.bigc{min-height:118px;border-radius:22px;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 18%,#0b0726);font-size:64px;line-height:1;padding:6px 0}
+.bigc .z small{font-size:.36em}
+.bigc:active{background:var(--c);color:#1a0533}
+.bigc:focus-visible{outline:3px solid var(--gd);outline-offset:3px}
 .turn{text-align:center;font-size:44px;color:var(--gd)}
 .mic{width:176px;height:176px;margin:4px auto;border-radius:50%;border:0;display:grid;place-items:center;background:radial-gradient(circle at 38% 32%,#fff,var(--gd) 30%,#ff7a00 80%);box-shadow:0 0 0 10px #0b0726,0 0 0 15px var(--gd);touch-action:none;-webkit-user-select:none;user-select:none}
 .mic svg{width:42%;height:42%;fill:#3a0e00}
@@ -121,9 +123,8 @@ details form{margin-top:10px}
     <p class="turn">轮到你了！</p>
     <button class="mic" id="mic" aria-label="按住说出大招" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21h-3a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.08A7 7 0 0 0 19 11z"/></svg></button>
     <p class="heard" id="heard"></p>
+    <div class="big6" id="els"></div>
     <form class="row" id="castF"><input id="castI" maxlength="40" autocomplete="off" placeholder="点键盘上的 🎤 说话" aria-label="大招"><button class="btn small">发</button></form>
-        <div class="els" id="els"></div>
-    <div class="chips" id="chips"></div>
   </section>
 
   <!-- 结束 -->
@@ -146,7 +147,7 @@ const $=id=>document.getElementById(id);
 const SC={red:'#ff4d6d',blue:'#38e1ff'},SN={red:'红方',blue:'蓝方'};
 const q=new URLSearchParams(location.search);
 let side=q.get('side')||localStorage.getItem('dzgf.side');if(!SC[side])side=null;
-let G=null,pending=null,regPhoto=null,el='fire',regEl='fire',busy=false;
+let G=null,pending=null,regPhoto=null,regEl='fire',busy=false;
 const esc=s=>String(s).replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'}[c]));
 const rb=(t,py)=>[...String(t)].map((ch,i)=>py&&py[i]?`<span class="z"><small>${esc(py[i])}</small>${esc(ch)}</span>`:esc(ch)).join('');
 let CATA=null;
@@ -197,11 +198,10 @@ const renderPicks=()=>{$('picks').innerHTML=C.map((c,i)=>`<button class="pick" d
 $('picks').addEventListener('click',async e=>{const b=e.target.closest('.pick');if(!b)return;const r=await post('/api/pick',{builtin:b.dataset.id});if(r.error)toast(r.error)});
 
 /* ---------- 出招 ---------- */
-const castNow=async b=>{if(busy)return;busy=true;const r=await post('/api/cast',b);busy=false;if(r.error)toast(r.error);else{toast(`发射：${r.name}！看大屏幕！`,2400);navigator.vibrate&&navigator.vibrate([60,40,120])}};
+const castNow=async b=>{if(busy)return;busy=true;const r=await post('/api/cast',b);busy=false;if(r.error)toast(r.error);else{toast("看大屏幕！",2000);navigator.vibrate&&navigator.vibrate([60,40,120])}};
 $('castF').addEventListener('submit',e=>{e.preventDefault();const v=$('castI').value.trim();if(!v)return;$('castI').value='';$('castI').blur();$('heard').textContent=`「${v}」`;castNow({text:v})});
-const renderChips=()=>{$('chips').innerHTML=CAT.map((c,i)=>c[0]===el?`<button class="chip${c[1].length>4?' wide':''}" data-i="${i}" style="--c:${ELEM[c[0]].c[1]}" aria-label="${c[1]}">${CATA?rb(c[1],CATA.skills[i].py):c[1]}</button>`:'').join('')};
-const setEl=e=>{el=e;elBtns($('els'),el,x=>{el=x;renderChips()});renderChips()};setEl(el);let elFor='';
-$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)castNow({cat:+b.dataset.i})});
+const renderBig=()=>{$('els').innerHTML=Object.entries(ELEM).map(([k,v])=>`<button class="bigc" type="button" data-e="${k}" style="--c:${v.c[0]}" aria-label="${v.n}">${CATA?rb(v.n,[CATA.elements[k].py]):v.n}</button>`).join('')};renderBig();
+$('els').addEventListener('click',e=>{const b=e.target.closest('.bigc');if(!b)return;const ids=CAT.map((c,i)=>c[0]===b.dataset.e?i:-1).filter(i=>i>=0);castNow({cat:ids[Math.floor(Math.random()*ids.length)]})});
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,heard='',live=false;
@@ -230,7 +230,6 @@ const render=()=>{if(!side){show('vSide');return}
  if(!me){stopLive();show(pending?'vReg':'vScan');if(!stream)$('liveBtn').hidden=!canLive;return}
  if(pending)pending=null;
  $('mePic').innerHTML=me.builtin?draw(byId(me.builtin)):me.img?`<img src="${esc(me.img)}" alt="">`:'';
- if(elFor!==me.name+me.element&&ELEM[me.element]){elFor=me.name+me.element;setEl(me.element)}
  $('meName').innerHTML=rb(me.name,me.py);
  if(G.phase==='lobby'){show('vMe','vWait');$('change').hidden=false;$('waitT').textContent=G.card[side==='red'?'blue':'red']?'马上开始':'等一等对手';return}
  if(G.phase==='over'){show('vMe','vOver');$('overT').textContent=G.winner===side?'你赢了！':'再来一局吧！';return}
@@ -245,7 +244,7 @@ const connect=()=>{if(es)es.close();es=new EventSource(`/events?role=phone&side=
  es.onopen=()=>{$('netT').textContent='已连接'};es.onerror=()=>{$('netT').textContent='重连中……'}};
 const choose=s=>{side=s;localStorage.setItem('dzgf.side',s);document.cookie=`side=${s};path=/;max-age=31536000`;history.replaceState(null,'',`/p?side=${s}`);connect();render()};
 
-fetch('/api/catalog').then(r=>r.json()).then(j=>{CATA=j;renderPicks();setEl(el);elBtns($('regEl'),regEl,e=>regEl=e)}).catch(()=>{});
+fetch('/api/catalog').then(r=>r.json()).then(j=>{CATA=j;renderPicks();renderBig();elBtns($('regEl'),regEl,e=>regEl=e)}).catch(()=>{});
 fetch('/api/info').then(r=>r.json()).then(j=>{if(!window.isSecureContext&&j.urls.https)$('tip').innerHTML=`想用大麦克风和实时扫卡？<a href="${esc(j.urls.https)}/p${side?'?side='+side:''}">打开安全连接</a>（第一次要点“继续访问”）`});
 if(side){choose(side);const code=q.get('code');if(code)setTimeout(()=>got(code,null),300)}else render();
 }
