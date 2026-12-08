@@ -76,6 +76,10 @@ video,.shot{width:100%;border-radius:20px;background:#000;display:block;aspect-r
 .mic.live{background:var(--sun);animation:pulse 1s infinite}
 .mic.live svg{fill:var(--ink)}
 @keyframes pulse{50%{box-shadow:0 7px 0 #b38600,0 0 0 16px #ffc92855}}
+/* 对战文字框：白底、深色双线框，像对战游戏的提示框 */
+.tbox{margin-top:16px;background:#fff;border:4px solid #2b3550;border-radius:16px;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 6px #b9c3dc;padding:14px 16px 12px;font-size:min(9vw,40px);line-height:1.1;text-align:center}
+.tbox .tz b{border-color:transparent;background:none}
+.bigc{border:3px solid color-mix(in srgb,var(--c) 70%,#000)!important}
 .heard{text-align:center;font-size:32px;min-height:1.5em}
 .heard:empty{display:none}
 .wait{text-align:center;font-size:40px;padding:40px 0 20px}
@@ -135,6 +139,7 @@ details form{margin-top:10px}
 
   <!-- 出招 -->
   <section id="vCast" class="card" hidden>
+    <div class="tbox" id="ask"></div>
     <button class="mic" id="mic" aria-label="按住说出大招" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21h-3a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.08A7 7 0 0 0 19 11z"/></svg></button>
     <p class="heard" id="heard"></p>
     <div class="big6" id="els"></div>
@@ -248,7 +253,7 @@ const render=()=>{if(!side){show('vSide');return}
  if(G.phase==='lobby'){show('vMe','vWait');$('change').hidden=false;$('waitT').textContent='等一等';return}
  if(G.phase==='over'){show('vMe','vOver');$('overT').textContent=G.winner===side?'你赢了！':'';return}
  const mine=G.turn===side&&!G.busy;
- if(mine){show('vCast');if(lastTurn!==G.turn+G.hp.red+G.hp.blue){navigator.vibrate&&navigator.vibrate([100,60,100]);$('heard').textContent=''}}
+ if(mine){show('vCast');const k=me.name+'|ask';if($('ask').dataset.k!==k){$('ask').dataset.k=k;$('ask').innerHTML=rb(me.name+'要怎么做？',[...(me.py||[]),'yào','zěn','me','zuò',''])}if(lastTurn!==G.turn+G.hp.red+G.hp.blue){navigator.vibrate&&navigator.vibrate([100,60,100]);$('heard').textContent=''}}
  else{show('vMe','vWait');$('waitT').textContent=G.busy?'看大屏！':'等一等'}
  $('change').hidden=true;lastTurn=G.turn+G.hp.red+G.hp.blue};
 
