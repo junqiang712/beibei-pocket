@@ -73,7 +73,7 @@ const clean=(o,t)=>{const f=local(t);o=o&&typeof o==='object'?o:{};const hex=/^#
 const designPrompt=(heroName,t)=>`你是儿童街机对战游戏的必杀技设计师。一个小朋友喊出了自己想象的技能，请把它变成特效参数。只输出一个 JSON 对象，不要任何其他文字。
 出招的小精灵：${heroName}。小朋友说的话：「${t}」
 字段：
-name：技能名，4到8个汉字，响亮好记，尽量保留孩子原话里的词
+name：技能名，4到6个汉字，响亮好记。小朋友正在学认字，请尽量用小学一二年级就会学到的常用字，少用生僻字，尽量保留孩子原话里的词
 element：从 wind(风) fire(火) water(水) earth(土) thunder(雷) electric(电) ice(冰) grass(草) light(光) dark(暗) 中选最符合的一个
 shape：从下面选最贴切的一个：beam(光束) flame(喷火或喷射) comet(一颗巨大的球) orbs(连发的追踪弹) meteor(从天而降的一群陨石) bolt(天上劈下的闪电) chain(连到对手身上的电流) jet(高压水柱) wave(巨浪或冲击波) tornado(龙卷) blades(飞出去的风刃或叶片) slash(近身斩击) pillar(地面冲出的柱子或尖刺) quake(地震裂地掀起石块) boulder(巨石砸下) vines(藤蔓缠绕) rain(箭雨或冰雨从天而降) holy(天上照下的光柱) explosion(大爆炸) swarm(一大群小东西飞过去) vortex(黑洞漩涡)
 shape2：可以再选一个形状组合起来更华丽，不需要就填 none

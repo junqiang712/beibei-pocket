@@ -13,6 +13,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const SHARED = require('./public/shared.js');
 const QR = require('qrcode');
+const { pinyin } = require('pinyin-pro');
 
 const PORT = +process.env.PORT || 8080;
 const HTTPS_PORT = +process.env.HTTPS_PORT || 8443;
@@ -39,10 +40,15 @@ const builtinCard = id => { const c = SHARED.byId(id); return c && { builtin: c.
 const cleanCode = c => String(c || '').trim().slice(0, 200);
 
 /* ---------- 游戏状态 ---------- */
-const G = { phase: 'lobby', turn: 'red', hp: { red: MAX, blue: MAX }, card: { red: null, blue: null }, busy: null, winner: null, wins: { red: 0, blue: 0 } };
+const G = { phase: 'lobby', turn: 'red', hp: { red: MAX, blue: MAX }, card: { red: null, blue: null }, busy: null, winner: null, wins: { red: 0, blue: 0 }, learned: [] };
+/* 拼音：每个字一项，不是汉字的位置是空字符串 */
+const py = t => pinyin(String(t || ''), { type: 'all' }).map(x => (x.isZh ? x.pinyin : ''));
+const withPy = c => c && { ...c, py: py(c.name) };
+const learn = name => { for (const ch of String(name)) if (/\p{Script=Han}/u.test(ch) && !G.learned.some(x => x.ch === ch)) G.learned.push({ ch, py: py(ch)[0] }); };
+const CATALOG = { elements: Object.fromEntries(Object.entries(SHARED.ELEM).map(([k, v]) => [k, { n: v.n, py: py(v.n)[0], c: v.c }])), skills: SHARED.CAT.map((c, i) => ({ i, el: c[0], name: c[1], py: py(c[1]) })), creatures: SHARED.C.map(c => ({ id: c.id, name: c.name, py: py(c.name) })) };
 const other = s => (s === 'red' ? 'blue' : 'red');
 const SIDES = ['red', 'blue'];
-const pub = () => ({ type: 'state', phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: G.card, busy: G.busy && { side: G.busy.side, text: G.busy.text }, winner: G.winner, wins: G.wins, claude: !!claude, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
+const pub = () => ({ type: 'state', phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: { red: withPy(G.card.red), blue: withPy(G.card.blue) }, learned: G.learned, busy: G.busy && { side: G.busy.side, text: G.busy.text }, winner: G.winner, wins: G.wins, claude: !!claude, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
 
 /* ---------- SSE ---------- */
 let clients = [];
@@ -54,7 +60,7 @@ setInterval(() => { for (const c of clients) c.res.write(': ping\n\n'); }, 20000
 
 const maybeStart = () => {
   if (G.phase === 'lobby' && G.card.red && G.card.blue) {
-    Object.assign(G, { phase: 'battle', turn: 'red', hp: { red: MAX, blue: MAX }, winner: null, busy: null });
+    Object.assign(G, { phase: 'battle', turn: 'red', hp: { red: MAX, blue: MAX }, winner: null, busy: null, learned: [] });
     broadcast({ type: 'start' });
   }
 };
@@ -125,16 +131,17 @@ const cast = async (side, { text, cat }) => {
   G.hp[other(side)] = Math.max(0, G.hp[other(side)] - dmg);
   const hasScreen = clients.some(c => c.role === 'screen');
   G.busy.timer = setTimeout(() => finishCast(id), hasScreen ? 20000 : 1500);
+  spec.py = py(spec.name); learn(spec.name);
   broadcast({ type: 'cast', id, side, spec, dmg, hp: G.hp, ko: G.hp[other(side)] <= 0 });
   return { ok: true, name: spec.name };
 };
 
 /* ---------- HTTP ---------- */
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2' };
 const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
-const file = (res, p) => fs.readFile(p, (err, buf) => {
+const file = (res, p, long) => fs.readFile(p, (err, buf) => {
   if (err) { res.writeHead(404); return res.end('not found'); }
-  res.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(buf);
+  res.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream', 'cache-control': long ? 'max-age=31536000, immutable' : 'no-cache' }); res.end(buf);
 });
 const body = req => new Promise((ok, bad) => {
   let n = 0; const parts = [];
@@ -169,8 +176,11 @@ const handler = async (req, res) => {
         const svg = await QR.toString(String(u.searchParams.get('text') || '').slice(0, 300), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
         res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=3600' }); return res.end(svg);
       }
+      if (p === '/api/catalog') return json(res, 200, CATALOG);
       if (p === '/api/cards') return json(res, 200, Object.values(cards));
       if (p.startsWith('/img/')) return file(res, path.join(IMG, path.basename(p)));
+      if (p === '/fonts/wenkai.css') return file(res, path.join(here, 'node_modules', 'lxgw-wenkai-screen-webfont', 'lxgwwenkaigbscreen.css'));
+      if (p.startsWith('/fonts/files/')) return file(res, path.join(here, 'node_modules', 'lxgw-wenkai-screen-webfont', 'files', path.basename(p)), true);
       if (p === '/vendor/zxing.js') return file(res, path.join(here, 'node_modules', '@zxing', 'library', 'umd', 'index.min.js'));
       const f = path.join(here, 'public', path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
       if (f.startsWith(path.join(here, 'public'))) return file(res, f);
