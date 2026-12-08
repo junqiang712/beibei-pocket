@@ -40,13 +40,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .who.r .nm{grid-column:2;grid-row:2}
 .who.r .hearts{grid-column:1;grid-row:2;justify-self:end}
 .who.turn{outline:6px solid var(--sun);outline-offset:4px}
-.hearts{position:relative;height:clamp(24px,1.9vw,40px);width:calc(8 * clamp(24px,1.9vw,40px) + 7 * 4px);align-self:center}
-.hearts>div{position:absolute;inset:0;display:flex;gap:4px;overflow:hidden;white-space:nowrap;transition:width .9s cubic-bezier(.2,.8,.2,1)}
-.hearts svg{flex:none;height:100%;aspect-ratio:1}
-.hearts .bg{color:#e4e7ef}
-.hearts .fg{color:var(--red)}
-.who.r .hearts .fg{color:var(--blue);left:auto;right:0;justify-content:flex-end}
-.who.r .hearts .bg{justify-content:flex-end}
+.hp{position:absolute;top:13%;transform:translateX(-50%);z-index:3;pointer-events:none}
+.hp{height:clamp(30px,2.6vw,52px);width:calc(8 * clamp(30px,2.6vw,52px) + 7 * 5px)}
+.hp>div{position:absolute;inset:0;display:flex;gap:5px;overflow:hidden;white-space:nowrap;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.hp svg{flex:none;height:100%;aspect-ratio:1}
+.hp .bg{color:#e4e7ef}
+.hp .fg{color:var(--red)}
+.who.r .hp .fg{color:var(--blue);left:auto;right:0;justify-content:flex-end}
+.who.r .hp .bg{justify-content:flex-end}
+.mark{position:absolute;top:calc(13% + clamp(30px,2.6vw,52px) + 10px);width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:28px solid var(--sun);transform:translateX(-50%);z-index:3;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{margin-top:12px}}
 .score{background:var(--paper);border-radius:99px;padding:.4vh 1.4vw;font:800 clamp(26px,2.2vw,48px)/1.2 var(--ui);box-shadow:0 6px 0 #0b1f47;margin-top:1vh}
 .score .rd{color:var(--red)}.score .bl{color:var(--blue)}
 /* 大招切入：一张识字卡飞进来 */
@@ -54,12 +57,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cut.on{visibility:visible}
 #cut .dim{position:absolute;inset:0;background:#06123399;opacity:0}
 #cut.on .dim{animation:dim 1.7s forwards}
-.page{position:absolute;left:50%;top:50%;width:min(86vw,1500px);display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3vw;padding:3vh 4vw;background:var(--paper);border-radius:36px;border:12px solid var(--c1);transform:translate(60vw,-50%) rotate(4deg)}
+.page{position:absolute;left:50%;top:50%;width:max-content;max-width:94vw;display:grid;place-items:center;padding:4vh 5vw;background:var(--paper);border-radius:36px;border:12px solid var(--c1);transform:translate(60vw,-50%) rotate(4deg)}
 #cut.on .page{animation:page 1.7s cubic-bezier(.2,.9,.2,1) forwards}
 .page .pic{width:clamp(160px,15vw,300px);aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--c1) 22%,#fff);display:grid;place-items:center;overflow:hidden}
 .page .pic img{width:86%;height:86%;object-fit:contain}
 .page .pic img.photo{width:100%;height:100%;object-fit:cover}
-.page .nm{font-size:clamp(70px,8vw,170px);justify-self:center}
+.page .nm{font-size:clamp(90px,10vw,210px)}
 #cut.on .page .nm{animation:pop .45s .3s cubic-bezier(.2,1.5,.3,1) both}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
 #flash.on{animation:flash .5s}
@@ -96,12 +99,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pan .qr{width:clamp(200px,15vw,320px);aspect-ratio:1;border-radius:18px;padding:12px;border:5px solid var(--sc)}
 .pan .qr img{width:100%;height:100%;display:block}
 .pan .st{font-size:clamp(26px,1.9vw,40px);min-height:1.5em}
-.pan .cardv{display:flex;align-items:center;gap:1.4vw;min-height:clamp(110px,9vw,170px)}
-.pan .cardv .pic{width:clamp(110px,8vw,160px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--sc) 18%,#fff)}
+.pan .cardv{display:grid;place-items:center;min-height:clamp(140px,11vw,210px)}
+.pan .cardv .pic{width:clamp(140px,11vw,210px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--sc) 18%,#fff)}
 .pan .cardv .pic img,.pan .cardv .pic svg{width:100%;height:100%;object-fit:cover;display:block}
 .pan .cardv .nm{font-size:clamp(40px,3vw,64px)}
 .hint{grid-column:1/-1;margin:1vh 0 0;text-align:center;font-size:clamp(30px,2.2vw,46px);color:#fff}
-.win{background:var(--paper);border-radius:40px;padding:4vh 4vw 5vh;display:grid;justify-items:center;gap:2.4vh;width:min(86vw,1500px)}
+.win{background:var(--paper);border-radius:40px;padding:5vh 4vw 6vh;display:grid;justify-items:center;gap:4vh;max-width:90vw}
 .win h1{margin:0;font-weight:400;font-size:clamp(80px,7vw,150px);line-height:1;color:var(--sc)}
 .win h2{margin:0;font-weight:400;font-size:clamp(34px,2.6vw,56px);display:flex;align-items:center;gap:1vw}
 .win h2::before,.win h2::after{content:"";width:6vw;height:3px;background:var(--grid)}
@@ -121,34 +124,29 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
 @keyframes dmg{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1;transform:translate(-50%,-70%)}100%{opacity:0;transform:translate(-50%,-85%)}}
 @keyframes ko{0%{opacity:0;transform:translate(-50%,-50%) scale(3)}15%,80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){#cut.on .page .nm{animation:none}}
+@media(prefers-reduced-motion:reduce){#cut.on .page .nm,.mark{animation:none}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="shine" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient><path id="heart" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></defs></svg>
 <div id="stage">
   <div id="shk"><canvas id="bg"></canvas><canvas id="fx"></canvas></div>
-  <div class="top">
-    <div class="who" id="wRed"><span class="sd">红方</span><span class="nm" id="nRed"></span><div class="hearts" id="hpRed"></div></div>
-    <div class="score"><span class="rd" id="wr">0</span> : <span class="bl" id="wb">0</span></div>
-    <div class="who r" id="wBlue"><span class="sd">蓝方</span><span class="nm" id="nBlue"></span><div class="hearts" id="hpBlue"></div></div>
-  </div>
-  <div id="cut" aria-hidden="true"><div class="dim"></div><div class="page"><div class="pic"><img id="cutImg" alt=""></div><div class="nm" id="skN"></div></div></div>
+  <div class="hp" id="hpRed" style="left:25%"></div>
+  <div class="hp" id="hpBlue" style="left:75%"></div>
+  <div class="mark" id="mark" hidden></div>
+  <div id="cut" aria-hidden="true"><div class="dim"></div><div class="page"><div class="nm" id="skN"></div></div></div>
   <div id="tint"></div>
   <div id="flash"></div>
-  <div id="ko" aria-hidden="true">K.O.</div>
   <div id="learn" aria-live="polite"><div class="sheet"><div class="tiles" id="tiles"></div></div></div>
-  <div class="bottom"><div class="say" id="say"></div><div class="turnline" id="turn"></div></div>
 
   <div class="ov" id="lobby" hidden>
     <div class="lobby">
-      <div class="pan" style="--sc:var(--red)"><h2>红方</h2><div class="qr"><img id="qrRed" alt="红方加入二维码"></div><div class="st" id="sRed"></div><div class="cardv" id="cRed"></div></div>
-      <div class="pan" style="--sc:var(--blue)"><h2>蓝方</h2><div class="qr"><img id="qrBlue" alt="蓝方加入二维码"></div><div class="st" id="sBlue"></div><div class="cardv" id="cBlue"></div></div>
-      <p class="hint">用手机扫一扫，再扫你的卡片</p>
+      <div class="pan" style="--sc:var(--red)"><h2>红方</h2><div class="qr"><img id="qrRed" alt="红方加入二维码"></div><div class="cardv" id="cRed"></div></div>
+      <div class="pan" style="--sc:var(--blue)"><h2>蓝方</h2><div class="qr"><img id="qrBlue" alt="蓝方加入二维码"></div><div class="cardv" id="cBlue"></div></div>
     </div>
   </div>
-  <div class="ov" id="over" hidden><div class="win"><h1 id="winT"></h1><h2 id="winS">生字表</h2><div class="tiles" id="winTiles"></div><p class="tip">手机上点“再来一局”</p></div></div>
-  <div class="ov" id="start"><div class="start"><div class="nm" id="title"></div><button id="go">开始</button></div></div>
+  <div class="ov" id="over" hidden><div class="win"><h1 id="winT"></h1><div class="tiles" id="winTiles"></div></div></div>
+  <div class="ov" id="start"><button id="go">开始</button></div>
   <div class="conn" id="conn"></div>
 </div>
 <script src="/shared.js"></script>
@@ -337,7 +335,7 @@ const frame=now=>{const raw=Math.min(.05,(now-last)/1000);last=now;const dt=raw*
 /* skill design */
 /* 文字：带拼音 */
 const esc=s=>String(s).replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'}[c]));
-const rb=(t,py)=>`<span class="word">${[...String(t)].map((ch,i)=>`<span class="tz"><i>${esc(py&&py[i]||'\u00a0')}</i><b>${esc(ch)}</b></span>`).join('')}</span>`;
+const rb=(t,py)=>`<span class="word">${[...String(t)].map((ch,i)=>`<span class="tz">${py&&py.length?`<i>${esc(py[i]||'\u00a0')}</i>`:''}<b>${esc(ch)}</b></span>`).join('')}</span>`;
 const tile=(ch,p)=>`<div class="tile"><span class="p">${esc(p)}</span><span class="c">${esc(ch)}</span></div>`;
 const tiles=(box,t,py)=>{box.innerHTML=[...String(t)].map((ch,i)=>py&&py[i]?tile(ch,py[i]):'').join('');return [...box.children]};
 const H8=Array(8).fill('<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#heart"/></svg>').join('');
@@ -373,20 +371,19 @@ const learnMoment=async(name,py)=>{const ts=tiles($('tiles'),name,py);if(!ts.len
 
 /* 出招 */
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const say=t=>{$('say').textContent=t};
+const say=()=>{};
 const re=(el,cls)=>{el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)};
-const bigNum=(v,x,y)=>{const d=document.createElement('div');d.className='hn';d.textContent=v;d.style.left=(FLIP?W-x:x)/W*100+'%';d.style.top=y/H*100+'%';$('stage').appendChild(d);setTimeout(()=>d.remove(),1800)};
 let chargeT=null;
 const charge=on=>{clearInterval(chargeT);if(!on)return;auraCol=SIDE[ATK].col;chargeT=setInterval(()=>{const l=L();aura=1.2;for(let i=0;i<8;i++){const a=rnd(0,6.28),r=l.hs*rnd(.8,1.4);add({x:l.hx+Math.cos(a)*r,y:l.hy-l.hs*.45+Math.sin(a)*r,home:1,life:.5,size:rnd(5,10),col:pick([SIDE[ATK].col,'#ffffff']),kind:'spark'})}tone(rnd(300,500),rnd(800,1200),.12,'triangle',.03)},140)};
 const face=side=>{if(ATK===side)return;ATK=side;FLIP=side==='blue';S.freeze=S.para=S.burn=0};
 const card=side=>G&&G.card[side];
 const cardName=side=>card(side)?card(side).name:SIDE[side].n;
-const hpUI=hp=>{for(const s of ['red','blue']){const el=$('hp'+SIDE[s].k).querySelector('.fg');el.style.width=hp[s]/MAX*100+'%';$('hp'+SIDE[s].k).setAttribute('aria-label',`体力 ${hp[s]}`)}};
+const hpUI=hp=>{for(const s of ['red','blue']){const el=$('hp'+SIDE[s].k).querySelector('.fg');el.style.width=Math.ceil(hp[s]/MAX*8)/8*100+'%';$('hp'+SIDE[s].k).setAttribute('aria-label',`体力 ${hp[s]}`)}};
 let playing=null;
 const play=async m=>{playing=m.id;render();const s=m.spec,side=m.side;face(side);koT=0;charge(false);
  const st=document.documentElement.style;st.setProperty('--c1',s.colors[0]);st.setProperty('--c2',s.colors[1]);st.setProperty('--c3',s.colors[2]);
- const ci=$('cutImg');ci.src=SPR[side]?SPR[side].src:'';ci.classList.toggle('photo',!!(SPR[side]&&SPR[side].photo));document.querySelector('#cut .page').style.borderColor=s.colors[0];
- $('skN').innerHTML=rb(s.name,s.py);say(s.said&&s.said!==s.name?`「${s.said}」`:'');
+ document.querySelector('#cut .page').style.borderColor=s.colors[0];
+ $('skN').innerHTML=rb(s.name,[]);
  re($('cut'),'on');noise(.6,400,4000,.35);tone(220,880,.5,'square',.05);aura=2;auraCol=s.colors[1];
  speak([`${cardName(side)}，${s.name}！`]);
  await wait(1650);$('cut').classList.remove('on');
@@ -398,30 +395,24 @@ const play=async m=>{playing=m.id;render();const s=m.spec,side=m.side;face(side)
  const hits=2+s.count,[tx,ty]=EC(l);
  for(let i=0;i<hits-1;i++){recoil=Math.max(recoil,.35);hitF=.08;noise(.12,2500,600,.25);burst(tx,ty,12,500,s.colors,s.particle,10);await wait(150)}
  slowT=performance.now()+160;zoomT=performance.now()+650;re($('flash'),'on');boom();shake=s.element==='earth'?1.4:1;recoil=1;hitF=.25;status(s.element);
- burst(tx,ty,90,1400,[...s.colors,'#ffffff'],s.particle,14);bigNum(m.dmg,tx,ty-l.hs*.35);hpUI(m.hp);
+ burst(tx,ty,90,1400,[...s.colors,'#ffffff'],s.particle,14);hpUI(m.hp);
  await wait(1500);
  await learnMoment(s.name,s.py);
- if(m.ko){koT=clock;re($('ko'),'on');tone(880,220,1.2,'square',.06);speak([`${SIDE[side].n}赢啦！`]);await wait(2400)}
+ if(m.ko){koT=clock;tone(880,220,1.2,'square',.06);speak([`${SIDE[side].n}赢啦！`]);await wait(2400)}
  else face('red');
  playing=null;fetch('/api/done',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:m.id})}).catch(()=>{})};
 
 /* 大厅和状态 */
-const cardHtml=c=>c?`<div class="pic">${c.builtin?draw(byId(c.builtin)):c.img?`<img src="${esc(c.img)}" alt="">`:''}</div><span class="nm">${rb(c.name,c.py)}</span>`:'';
+const cardHtml=c=>c?`<div class="pic">${c.builtin?draw(byId(c.builtin)):c.img?`<img src="${esc(c.img)}" alt="">`:''}</div>`:'';
 const render=()=>{if(!G)return;
- for(const s of ['red','blue']){const k=SIDE[s].k,c=G.card[s];$('n'+k).innerHTML=c?rb(c.name,c.py):'';setSprite(s,c);
-  $('c'+k).innerHTML=cardHtml(c);$('s'+k).textContent=c?'准备好了':G.phones[s]?'扫你的卡片':'扫码加入';
-  $('w'+k).classList.toggle('turn',G.phase==='battle'&&G.turn===s&&!G.busy)}
- $('wr').textContent=G.wins.red;$('wb').textContent=G.wins.blue;
+ for(const s of ['red','blue']){const k=SIDE[s].k,c=G.card[s];setSprite(s,c);$('c'+k).innerHTML=cardHtml(c)}
  if(!playing)hpUI(G.hp);
  $('lobby').hidden=G.phase!=='lobby';
  const over=G.phase==='over'&&!playing;$('over').hidden=!over;
  if(over){const w=G.winner;$('winT').style.setProperty('--sc',SIDE[w].col);$('winT').textContent=`${SIDE[w].n}赢了！`;
-  const L=G.learned||[];$('winS').hidden=!L.length;
+  const L=G.learned||[];
   $('winTiles').innerHTML=L.map(x=>tile(x.ch,x.py)).join('')}
- const tl=$('turn');
- if(G.phase==='battle'){const s=G.busy?G.busy.side:G.turn;tl.style.setProperty('--sc',SIDE[s].col);
-  tl.innerHTML=G.busy?(playing?'':`<b>${SIDE[s].n}</b>在想大招`):`轮到<b>${SIDE[s].n}</b>`}
- else tl.textContent='';
+ const mk=$('mark'),who=G.phase==='battle'?(G.busy?G.busy.side:G.turn):null;mk.hidden=!who||!!playing;if(who)mk.style.left=who==='red'?'25%':'75%';
  if(G.phase==='battle'&&G.busy&&!playing){face(G.busy.side);say(`「${G.busy.text}」`);charge(true)}
  else if(!G.busy){charge(false);if(!playing)say('')}};
 let lastOver='';
@@ -439,7 +430,6 @@ const connect=()=>{const es=new EventSource('/events?role=screen');
 $('go').addEventListener('click',()=>{started=true;audio();$('start').hidden=true;speak(['欢迎来到大招工坊！']);if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})});
 requestAnimationFrame(frame);
 setInterval(()=>{if(playing)return;add({x:rnd(0,W),y:H*rnd(.65,1),vx:0,vy:-rnd(20,50),life:rnd(2,4),size:rnd(2,4),col:pick(['#fff6d8','#b8e6ff']),kind:'dot',drag:1})},500);
-$('title').innerHTML=rb('大招工坊',['dà','zhāo','gōng','fāng']);
 connect();
 }
 </script>

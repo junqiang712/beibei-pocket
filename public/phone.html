@@ -47,8 +47,8 @@ p{margin:0}
  repeating-linear-gradient(0deg,var(--grid) 0 4px,transparent 4px 8px) center/1.5px 100% no-repeat,#fff}
 .tz:first-child b{margin-left:0}
 .word{display:inline-flex;align-items:flex-end}
-.me{display:flex;align-items:center;gap:16px;padding-top:4px}
-.pic{width:92px;height:92px;flex:none;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--sc) 16%,#fff)}
+.me{display:grid;place-items:center;padding-top:24px}
+.pic{width:min(62vw,260px);height:min(62vw,260px);flex:none;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--sc) 16%,#fff)}
 .pic img,.pic svg{width:100%;height:100%;object-fit:cover;display:block}
 .me b{font-weight:400;font-size:40px;display:block}
 video,.shot{width:100%;border-radius:20px;background:#000;display:block;aspect-ratio:4/3;object-fit:cover}
@@ -56,19 +56,22 @@ video,.shot{width:100%;border-radius:20px;background:#000;display:block;aspect-r
 .scanbox::after{content:"";position:absolute;inset:18%;border:4px solid var(--sun);border-radius:14px;box-shadow:0 0 0 999px #0007;pointer-events:none}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pick{border:0;border-radius:20px;background:var(--soft);padding:8px 2px 12px;display:grid;justify-items:center;gap:2px;font-size:26px}
-.pick svg{width:70px;height:70px}
+.pick svg{width:100%;height:auto;aspect-ratio:1}
 .row{display:flex;gap:8px}
 .row input{flex:1;min-height:56px;border-radius:16px;border:2px solid #d5d9e4;background:#fff;padding:0 14px;font-size:20px}
 .row .btn{width:auto}
 .els{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .el{border:3px solid var(--c);border-radius:18px;background:#fff;font-size:44px;padding:4px 8px 8px;line-height:1}
 .el[aria-pressed=true]{background:var(--c);box-shadow:0 0 0 4px var(--sun)}
-.big6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.bigc{border:0;border-radius:24px;background:color-mix(in srgb,var(--c) 22%,#fff);padding:10px 0 14px;font-size:72px;line-height:1;box-shadow:0 5px 0 color-mix(in srgb,var(--c) 55%,#fff)}
+.big6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.sep{border:0;border-top:2px dashed #e1e4ec;margin:6px 0}
+.type{margin-top:10px}
+.type summary{text-align:center}
+.bigc{border:0;border-radius:26px;background:color-mix(in srgb,var(--c) 22%,#fff);padding:10px 0 14px;font-size:min(17vw,76px);line-height:1;box-shadow:0 5px 0 color-mix(in srgb,var(--c) 55%,#fff)}
 .bigc:active{transform:translateY(3px);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 55%,#fff)}
 .turn{text-align:center;font-size:48px;line-height:1.2}
 .turn::after{content:"";display:block;width:72px;height:6px;border-radius:3px;background:var(--sun);margin:8px auto 0}
-.mic{width:150px;height:150px;margin:0 auto;border-radius:50%;border:0;display:grid;place-items:center;background:var(--sc);box-shadow:0 7px 0 color-mix(in srgb,var(--sc) 60%,#000);touch-action:none;-webkit-user-select:none;user-select:none}
+.mic{width:120px;height:120px;margin:16px auto 0;border-radius:50%;border:0;display:grid;place-items:center;background:var(--sc);box-shadow:0 7px 0 color-mix(in srgb,var(--sc) 60%,#000);touch-action:none;-webkit-user-select:none;user-select:none}
 .mic svg{width:44%;height:44%;fill:#fff}
 .mic.live{background:var(--sun);animation:pulse 1s infinite}
 .mic.live svg{fill:var(--ink)}
@@ -105,10 +108,9 @@ details form{margin-top:10px}
     <div class="scanbox" id="liveBox" hidden><video id="vid" playsinline muted></video></div>
     <button class="btn" id="liveBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M3 12h18"/></svg>扫一扫</button>
     <label class="btn file" id="shotBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍卡片<input type="file" accept="image/*" capture="environment" id="shot"></label>
-    <p class="muted">对准卡上的码</p>
-    <details><summary>手动输入卡号</summary><form class="row" id="codeF" style="margin-top:10px"><input id="codeI" placeholder="卡号" autocomplete="off" aria-label="卡号"><button class="btn small">好</button></form></details>
-    <h2 style="margin-top:6px">没有卡？选一个</h2>
+        <hr class="sep">
     <div class="grid" id="picks"></div>
+    <details><summary>手动输入卡号</summary><form class="row" id="codeF" style="margin-top:10px"><input id="codeI" placeholder="卡号" autocomplete="off" aria-label="卡号"><button class="btn small">好</button></form></details>
   </section>
 
   <!-- 新卡登记 -->
@@ -125,7 +127,7 @@ details form{margin-top:10px}
 
   <!-- 我的卡 + 血量 -->
   <section id="vMe" class="card" hidden>
-    <div class="me"><div class="pic" id="mePic"></div><div><b id="meName"></b></div></div>
+    <div class="me"><div class="pic" id="mePic"></div></div>
   </section>
 
   <!-- 等待 -->
@@ -133,16 +135,15 @@ details form{margin-top:10px}
 
   <!-- 出招 -->
   <section id="vCast" class="card" hidden>
-    <p class="turn">轮到你了！</p>
     <button class="mic" id="mic" aria-label="按住说出大招" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21h-3a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.08A7 7 0 0 0 19 11z"/></svg></button>
     <p class="heard" id="heard"></p>
     <div class="big6" id="els"></div>
-    <form class="row" id="castF"><input id="castI" maxlength="40" autocomplete="off" placeholder="点键盘上的 🎤 说话" aria-label="大招"><button class="btn small">发</button></form>
+    <details class="type"><summary>打字</summary><form class="row" id="castF"><input id="castI" maxlength="40" autocomplete="off" placeholder="点键盘上的 🎤 说话" aria-label="大招"><button class="btn small">发</button></form></details>
   </section>
 
   <!-- 结束 -->
   <section id="vOver" class="card" hidden>
-    <h1 id="overT"></h1>
+    <p class="wait" id="overT"></p>
     <button class="btn" id="again">再来一局</button>
     <button class="btn ghost small" id="change2">换卡</button>
   </section>
@@ -162,7 +163,7 @@ const q=new URLSearchParams(location.search);
 let side=q.get('side')||localStorage.getItem('dzgf.side');if(!SC[side])side=null;
 let G=null,pending=null,regPhoto=null,regEl='fire',busy=false;
 const esc=s=>String(s).replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'}[c]));
-const rb=(t,py)=>`<span class="word">${[...String(t)].map((ch,i)=>`<span class="tz"><i>${esc(py&&py[i]||'\u00a0')}</i><b>${esc(ch)}</b></span>`).join('')}</span>`;
+const rb=(t,py)=>`<span class="word">${[...String(t)].map((ch,i)=>`<span class="tz">${py&&py.length?`<i>${esc(py[i]||'\u00a0')}</i>`:''}<b>${esc(ch)}</b></span>`).join('')}</span>`;
 let CATA=null;
 const toast=(t,ms=2600)=>{const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>m.hidden=true,ms)};
 const post=(p,b)=>fetch(p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({side,...b})}).then(r=>r.json()).catch(()=>({error:'连不上服务器，看看 Wi-Fi'}));
@@ -207,7 +208,7 @@ $('regGo').addEventListener('click',async()=>{const name=$('regName').value.trim
 $('regCancel').addEventListener('click',()=>{pending=null;render()});
 
 /* ---------- 内置小精灵 ---------- */
-const renderPicks=()=>{$('picks').innerHTML=C.map((c,i)=>`<button class="pick" data-id="${c.id}" aria-label="${c.name}">${draw(c)}<span>${CATA?rb(c.name,CATA.creatures[i].py):c.name}</span></button>`).join('')};renderPicks();
+const renderPicks=()=>{$('picks').innerHTML=C.map((c,i)=>`<button class="pick" data-id="${c.id}" aria-label="${c.name}">${draw(c)}</button>`).join('')};renderPicks();
 $('picks').addEventListener('click',async e=>{const b=e.target.closest('.pick');if(!b)return;const r=await post('/api/pick',{builtin:b.dataset.id});if(r.error)toast(r.error)});
 
 /* ---------- 出招 ---------- */
@@ -240,21 +241,21 @@ let lastTurn=null;
 const render=()=>{if(!side){show('vSide');return}
  const me=meCard();document.documentElement.style.setProperty('--sc',SC[side]);$('sideT').textContent=SN[side];
  if(!G)return;
+ $('tip').hidden=!!me;
  if(!me){stopLive();show(pending?'vReg':'vScan');if(!stream)$('liveBtn').hidden=!canLive;return}
  if(pending)pending=null;
  $('mePic').innerHTML=me.builtin?draw(byId(me.builtin)):me.img?`<img src="${esc(me.img)}" alt="">`:'';
- $('meName').innerHTML=rb(me.name,me.py);
- if(G.phase==='lobby'){show('vMe','vWait');$('change').hidden=false;$('waitT').textContent=G.card[side==='red'?'blue':'red']?'马上开始':'等一等对手';return}
- if(G.phase==='over'){show('vMe','vOver');$('overT').textContent=G.winner===side?'你赢了！':'再来一局吧！';return}
+ if(G.phase==='lobby'){show('vMe','vWait');$('change').hidden=false;$('waitT').textContent='等一等';return}
+ if(G.phase==='over'){show('vMe','vOver');$('overT').textContent=G.winner===side?'你赢了！':'';return}
  const mine=G.turn===side&&!G.busy;
- if(mine){show('vMe','vCast');if(lastTurn!==G.turn+G.hp.red+G.hp.blue){navigator.vibrate&&navigator.vibrate([100,60,100]);$('heard').textContent=''}}
- else{show('vMe','vWait');$('waitT').textContent=G.busy?'看大屏幕！':'等对手出招'}
+ if(mine){show('vCast');if(lastTurn!==G.turn+G.hp.red+G.hp.blue){navigator.vibrate&&navigator.vibrate([100,60,100]);$('heard').textContent=''}}
+ else{show('vMe','vWait');$('waitT').textContent=G.busy?'看大屏！':'等一等'}
  $('change').hidden=true;lastTurn=G.turn+G.hp.red+G.hp.blue};
 
 let es=null;
 const connect=()=>{if(es)es.close();es=new EventSource(`/events?role=phone&side=${side}`);
  es.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='state'){G=m;render()}};
- es.onopen=()=>{$('netT').textContent='已连接'};es.onerror=()=>{$('netT').textContent='重连中……'}};
+ es.onopen=()=>{$('netT').textContent=''};es.onerror=()=>{$('netT').textContent='重连中……'}};
 const choose=s=>{side=s;localStorage.setItem('dzgf.side',s);document.cookie=`side=${s};path=/;max-age=31536000`;history.replaceState(null,'',`/p?side=${s}`);connect();render()};
 
 fetch('/api/catalog').then(r=>r.json()).then(j=>{CATA=j;renderPicks();renderBig();elBtns($('regEl'),regEl,e=>regEl=e)}).catch(()=>{});
