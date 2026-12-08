@@ -13,6 +13,7 @@ src = (ROOT / 'public/screen.html').read_text()
 out = ROOT / 'demo'
 out.mkdir(exist_ok=True)
 shutil.copy(ROOT / 'public/shared.js', out / 'shared.js')
+shutil.copy(ROOT / 'public/arena3d.js', out / 'arena3d.js')
 
 
 def sub(old, new, s, count=1):
@@ -21,10 +22,12 @@ def sub(old, new, s, count=1):
 
 
 s = src
-s = sub('<title>大招工坊 · 大屏</title>', '<title>大招工坊</title>\n<meta name="claude:search" content="给小朋友识字的双人小精灵对战游戏。两边各选一只圆滚滚的小精灵，或者上传一张自己画的画让 AI 变成小精灵；轮流点风、火、水、土、雷、电出招，看大招特效，每一招的名字都带拼音、一个字一个字地读出来。画面是白天草地上的回合制对战：信息框、血条和底部文字框。">', s)
+s = sub('<title>大招工坊 · 大屏</title>', '<title>大招工坊</title>\n<meta name="claude:search" content="给小朋友识字的双人 3D 小精灵对战游戏，有草地、海边、火山、雪山四个场景。两边各选一只圆滚滚的小精灵，或者上传一张自己画的画让 AI 变成小精灵；轮流点风、火、水、土、雷、电出招，看大招特效，每一招的名字都带拼音、一个字一个字地读出来。画面是白天草地上的回合制对战：信息框、血条和底部文字框。">', s)
 s = sub('<link rel="stylesheet" href="/fonts/wenkai.css">',
         '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/lxgwwenkaigbscreen.css">', s)
 s = sub('<script src="/shared.js"></script>', '<script src="shared.js"></script>', s)
+s = sub('<script src="/arena3d.js"></script>', '<script src="arena3d.js"></script>', s)
+s = sub("/vendor/three/three.module.js", "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", s)
 s = sub('<script src="/vendor/pinyin.js"></script>', '<script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.29.5/dist/index.js"></script>', s)
 
 # ---------- 样式 ----------
@@ -82,8 +85,8 @@ s = sub("playing=null;lastKey='';fetch('/api/done',{method:'POST',headers:{'cont
         "playing=null;lastKey='';done(m.id)};", s)
 s = sub("fetch('/api/info').then(r=>r.json()).then(j=>{$('qrRed').src='/api/qr?text='+encodeURIComponent(j.phone.red);$('qrBlue').src='/api/qr?text='+encodeURIComponent(j.phone.blue)});\n", '', s)
 # 出招按钮跟着回合显示
-s = sub("  if(key!==lastKey){lastKey=key;",
-        "  $('acts').hidden=!!G.busy;$('acts').style.setProperty('--sc',SIDE[who].col);\n  if(key!==lastKey){lastKey=key;", s)
+s = sub("  if(key!==lastKey&&performance.now()>introUntil){lastKey=key;",
+        "  $('acts').hidden=!!G.busy;$('acts').style.setProperty('--sc',SIDE[who].col);\n  if(key!==lastKey&&performance.now()>introUntil){lastKey=key;", s)
 s = sub("const bat=G.phase==='battle'||", "if(G.phase!=='battle'||playing)$('acts').hidden=true;\n const bat=G.phase==='battle'||", s)
 s = sub("$('c'+k).innerHTML=cardHtml(c);", "if(!magic[s])$('c'+k).innerHTML=cardHtml(c)+(c&&c.drawing?`<img class=\"orig\" src=\"${c.drawing}\" alt=\"画\">`:'');", s)
 
@@ -174,6 +177,7 @@ s = sub("speak(['欢迎来到大招工坊！']);if(document.documentElement.requ
 (out / 'index.html').write_text(s)
 # 本地测试版：字体和拼音直接用 node_modules 里的文件（不发布，不提交）
 loc = s.replace('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/', '../node_modules/lxgw-wenkai-screen-webfont/') \
-       .replace('https://cdn.jsdelivr.net/npm/pinyin-pro@3.29.5/', '../node_modules/pinyin-pro/')
+       .replace('https://cdn.jsdelivr.net/npm/pinyin-pro@3.29.5/', '../node_modules/pinyin-pro/') \
+       .replace('https://cdn.jsdelivr.net/npm/three@0.187.0/', '../node_modules/three/')
 (out / 'local.html').write_text(loc)
 print('demo/index.html', len(s))

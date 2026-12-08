@@ -208,6 +208,7 @@ const handler = async (req, res) => {
       if (p.startsWith('/img/')) return file(res, path.join(IMG, path.basename(p)));
       if (p === '/fonts/wenkai.css') return file(res, path.join(here, 'node_modules', 'lxgw-wenkai-screen-webfont', 'lxgwwenkaigbscreen.css'));
       if (p.startsWith('/fonts/files/')) return file(res, path.join(here, 'node_modules', 'lxgw-wenkai-screen-webfont', 'files', path.basename(p)), true);
+      if (p.startsWith('/vendor/three/')) return file(res, path.join(here, 'node_modules', 'three', 'build', path.basename(p)));
       if (p === '/vendor/pinyin.js') return file(res, path.join(here, 'node_modules', 'pinyin-pro', 'dist', 'index.js'));
       if (p === '/vendor/zxing.js') return file(res, path.join(here, 'node_modules', '@zxing', 'library', 'umd', 'index.min.js'));
       const f = path.join(here, 'public', path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
