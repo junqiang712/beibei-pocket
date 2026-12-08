@@ -107,7 +107,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
 @keyframes dmg{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1;transform:translate(-50%,-70%)}100%{opacity:0;transform:translate(-50%,-85%)}}
 @keyframes ko{0%{opacity:0;transform:translate(-50%,-50%) scale(3)}15%,80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){</style>
+@media(prefers-reduced-motion:reduce){.box.done .more,.tile{animation:none;transition:none}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="shine" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient><path id="heart" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></defs></svg>
