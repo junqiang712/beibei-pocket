@@ -49,7 +49,7 @@ const builtinCard = id => { const c = SHARED.byId(id); return c && { builtin: c.
 const cleanCode = c => String(c || '').trim().slice(0, 200);
 
 /* ---------- 游戏状态 ---------- */
-const G = { cpu: null, level: 'normal', phase: 'lobby', turn: 'red', hp: { red: MAX, blue: MAX }, card: { red: null, blue: null }, busy: null, winner: null, wins: { red: 0, blue: 0 }, learned: [] };
+const G = { camp: null, cpu: null, level: 'normal', phase: 'lobby', turn: 'red', hp: { red: MAX, blue: MAX }, card: { red: null, blue: null }, busy: null, winner: null, wins: { red: 0, blue: 0 }, learned: [] };
 /* 拼音：每个字一项，不是汉字的位置是空字符串 */
 const py = t => pinyin(String(t || ''), { type: 'all' }).map(x => (x.isZh ? x.pinyin : ''));
 const withPy = c => c && { ...c, py: py(c.name), moves: c.moves && c.moves.map(m => ({ ...m, py: py(m.name) })) };
@@ -58,7 +58,7 @@ const CATALOG = { elements: Object.fromEntries(Object.entries(SHARED.ELEM).map((
   py: Object.fromEntries([...SHARED.C.map(c => c.name), ...SHARED.DEFS.map(d => d.name)].map(n => [n, py(n)])) };
 const other = s => (s === 'red' ? 'blue' : 'red');
 const SIDES = ['red', 'blue'];
-const pub = () => ({ type: 'state', cpu: G.cpu, level: G.level, phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: { red: withPy(G.card.red), blue: withPy(G.card.blue) }, learned: G.learned, busy: G.busy && { side: G.busy.side, text: G.busy.text, stage: G.busy.stage, name: G.busy.spec && G.busy.spec.name, py: G.busy.spec && G.busy.spec.py, el: G.busy.spec && G.busy.spec.element, until: G.busy.until, defText: G.busy.defText }, winner: G.winner, wins: G.wins, claude: !!claude, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
+const pub = () => ({ type: 'state', camp: campPub(), cpu: G.cpu, level: G.level, phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: { red: withPy(G.card.red), blue: withPy(G.card.blue) }, learned: G.learned, busy: G.busy && { side: G.busy.side, text: G.busy.text, stage: G.busy.stage, name: G.busy.spec && G.busy.spec.name, py: G.busy.spec && G.busy.spec.py, el: G.busy.spec && G.busy.spec.element, until: G.busy.until, defText: G.busy.defText }, winner: G.winner, wins: G.wins, claude: !!claude, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
 
 /* ---------- SSE ---------- */
 let clients = [];
@@ -66,7 +66,7 @@ const hasPhone = side => clients.some(c => c.role === 'phone' && (c.side === sid
 const phonesOnline = () => ({ red: hasPhone('red'), blue: hasPhone('blue') });
 const send = (c, msg) => c.res.write(`data: ${JSON.stringify(msg)}\n\n`);
 const broadcast = msg => { for (const c of clients) send(c, msg); };
-const sync = () => { broadcast(pub()); cpuTick(); };
+const sync = () => { campTick(); broadcast(pub()); cpuTick(); };
 setInterval(() => { for (const c of clients) c.res.write(': ping\n\n'); }, 20000);
 
 const maybeStart = () => {
@@ -76,7 +76,7 @@ const maybeStart = () => {
   }
 };
 const setCard = (side, card) => {
-  if (side === G.cpu) G.cpu = null;  // 有人用手机占了电脑那一边：变回两个人玩
+  if (side === G.cpu) { G.cpu = null; G.camp = null; }  // 有人用手机占了电脑那一边：变回两个人玩
   G.card[side] = card;
   if (G.phase !== 'lobby' && !G.busy) { G.phase = 'lobby'; G.winner = null; }
   maybeStart(); sync();
@@ -197,7 +197,7 @@ const finishCast = id => {
   if (!G.busy || G.busy.id !== id) return;
   clearTimeout(G.busy.timer);
   const side = G.busy.side; G.busy = null;
-  if (G.hp[other(side)] <= 0) { G.phase = 'over'; G.winner = side; G.wins[side]++; }
+  if (G.hp[other(side)] <= 0) { G.phase = 'over'; G.winner = side; G.wins[side]++; if (G.camp) campOver(); }
   else G.turn = other(side);
   sync();
 };
@@ -207,6 +207,7 @@ const cast = async (side, { text, cat, move, taps }) => {
   if (G.phase !== 'battle') return { error: '还没开始对战哦，两边都选好卡就开始啦' };
   if (G.busy) return { error: '大招正在放，等一下下' };
   if (G.turn !== side) return { error: '还没轮到你哦' };
+  if (G.camp && G.camp.side === side && G.camp.need) return { error: '先答一道题' };
   text = String(text || '').trim().slice(0, 40);
   const catalog = Number.isInteger(cat) && SHARED.CAT[cat];
   const mv = Number.isInteger(move) && G.card[side] && G.card[side].moves && G.card[side].moves[move];
@@ -220,7 +221,7 @@ const cast = async (side, { text, cat, move, taps }) => {
   spec.py = py(spec.name);
   const base = Math.round(SHARED.atkBase(spec.creativity));
   const foe = other(side);
-  Object.assign(G.busy, { stage: 'defend', spec, base, ap: SHARED.atkPower(+taps), until: Date.now() + DEF_WAIT });
+  Object.assign(G.busy, { stage: 'defend', spec, base, ap: Math.round(SHARED.atkPower(+taps) * (G.camp && G.camp.side === side && G.camp.bonus || 1) * 100) / 100, until: Date.now() + DEF_WAIT });
   // 对手没有手机时不用等
   G.busy.timer = setTimeout(() => settle(id, null, 1), hasPhone(foe) || foe === G.cpu ? DEF_WAIT + 400 : 1200);
   if (foe === G.cpu) cpuDefend(id);
@@ -268,6 +269,86 @@ const settle = (id, def, dp) => {
     def: def && { id: def.id, name: def.name, py: py(def.name), el: def.el, kind: def.kind, vis: def.vis }, said: G.busy.defText });
   sync();
 };
+
+/* ---------- 闯关：课本生字一关一组，出招前先答一道小题；每个孩子一份学习记录 ---------- */
+const WL = JSON.parse(fs.readFileSync(path.join(here, 'public', 'words', 'levels.json'), 'utf8'))
+  .map((l, i) => ({ i, name: l.name, chars: l.chars.map(([ch, ...words]) => ({ ch, py: pinyin(ch), words, lv: i })) }));
+const ALLCH = WL.flatMap(l => l.chars);
+const PROF_F = path.join(DATA, 'profiles.json');
+let profiles = {};
+try { profiles = JSON.parse(fs.readFileSync(PROF_F, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') console.log('  data/profiles.json 读不出来：', e.message); }
+const saveProf = () => fs.writeFileSync(PROF_F, JSON.stringify(profiles, null, 1));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const unlockedOf = pf => { let n = 0; while (n < WL.length - 1 && pf.stars[n]) n++; return n; };
+const knownOf = pf => Object.values(pf.ch).filter(x => x.r >= 1 && x.r > x.w).length;
+const profSum = pf => ({ id: pf.id, name: pf.name, stars: pf.stars, unlocked: unlockedOf(pf), known: knownOf(pf), total: ALLCH.length });
+const levelList = () => WL.map(l => ({ i: l.i, name: l.name, chars: l.chars.map(c => c.ch).join('') }));
+
+/* 拼音换声调：用来出“看字选拼音”的干扰项 */
+const TONES = { a: 'āáǎà', o: 'ōóǒò', e: 'ēéěè', i: 'īíǐì', u: 'ūúǔù', 'ü': 'ǖǘǚǜ' };
+const TM = {}; for (const [v, s] of Object.entries(TONES)) [...s].forEach((c, k) => { TM[c] = v; });
+const plainPy = p => [...p].map(c => TM[c] || c).join('');
+const retone = (p, t) => {
+  const o = plainPy(p); if (t === 5) return o;
+  let i = o.indexOf('a'); if (i < 0) i = o.indexOf('e'); if (i < 0 && o.includes('ou')) i = o.indexOf('o');
+  if (i < 0) for (let k = o.length - 1; k >= 0; k--) if ('iouü'.includes(o[k])) { i = k; break; }
+  return i < 0 ? o : o.slice(0, i) + TONES[o[i]][t - 1] + o.slice(i + 1);
+};
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pickN = (arr, n, not) => shuffle(arr.filter(x => !not(x))).slice(0, n);
+
+/* 挑这一题考哪个字：大多考这一关的字（练得少的先），有时复习以前错过的字 */
+const pickChar = (pf, lv, asked = []) => {
+  const st = c => pf.ch[c.ch] || { r: 0, w: 0 };
+  const old = ALLCH.filter(c => c.lv < lv), weak = old.filter(c => st(c).w > st(c).r);
+  if (old.length && Math.random() < (weak.length ? .35 : .15)) return (weak.length ? weak : old)[Math.floor(Math.random() * (weak.length || old.length))];
+  const cur = shuffle(WL[lv].chars.slice()).sort((a, b) => (asked.includes(a.ch) - asked.includes(b.ch)) || ((st(a).r - st(a).w) - (st(b).r - st(b).w)));
+  return cur[Math.floor(Math.random() * Math.min(3, cur.length))];
+};
+const QTYPES = ['listen', 'py', 'char', 'word'];
+const makeQuiz = (pf, lv, asked) => {
+  const c = pickChar(pf, lv, asked), type = QTYPES[Math.floor(Math.random() * QTYPES.length)];
+  const near = ALLCH.filter(x => Math.abs(x.lv - c.lv) <= 2);
+  const otherChars = () => pickN(near.length >= 8 ? near : ALLCH, 3, x => x.ch === c.ch || plainPy(x.py) === plainPy(c.py)).map(x => x.ch);
+  const word = c.words[Math.floor(Math.random() * c.words.length)];
+  const q = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type, ch: c.ch, py: c.py, word, wpy: pinyin(word, { type: 'array' }) };
+  if (type === 'listen') Object.assign(q, { say: `${c.ch}，${word}的${c.ch}`, options: shuffle([c.ch, ...otherChars()]), ans: c.ch });
+  if (type === 'char') Object.assign(q, { show: c.py, options: shuffle([c.ch, ...otherChars()]), ans: c.ch });
+  if (type === 'word') Object.assign(q, { show: word, blank: [...word].indexOf(c.ch), options: shuffle([c.ch, ...otherChars()]), ans: c.ch });
+  if (type === 'py') {
+    const tones = shuffle([1, 2, 3, 4].map(t => retone(c.py, t)).filter(p => p !== c.py)).slice(0, 2);
+    const far = pickN(ALLCH, 1, x => plainPy(x.py) === plainPy(c.py))[0].py;
+    Object.assign(q, { show: c.ch, options: shuffle([...new Set([c.py, ...tones, far])]), ans: c.py });
+  }
+  return q;
+};
+const record = (pf, ch, right) => {
+  const s = pf.ch[ch] || (pf.ch[ch] = { r: 0, w: 0 }); right ? s.r++ : s.w++; s.t = Date.now();
+  const d = pf.days[today()] || (pf.days[today()] = { r: 0, w: 0 }); right ? d.r++ : d.w++;
+  saveProf();
+};
+const campCpu = lv => {
+  const pool = [...Object.values(ROSTER), ...SHARED.C.map(c => builtinCard(c.id))].filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+  const c = pool[(lv * 5 + 2) % pool.length];
+  return { ...c, moves: c.moves && c.moves.length ? c.moves : SHARED.cleanMoves([], c.element), cpu: true };
+};
+const campPub = () => G.camp && { side: G.camp.side, level: G.camp.level, lname: WL[G.camp.level].name, chars: WL[G.camp.level].chars.map(c => c.ch).join(''),
+  who: profiles[G.camp.profile] && profiles[G.camp.profile].name, right: G.camp.right, wrong: G.camp.wrong, need: G.camp.need, result: G.camp.result, last: G.camp.last };
+/* 每次轮到孩子出招前：先要答一道题 */
+const QPER = 2;  // 每回合答几道题
+const campTick = () => {
+  const c = G.camp; if (!c || G.phase !== 'battle' || G.busy || G.turn !== c.side) return;
+  if (c.turnKey !== castSeq) { c.turnKey = castSeq; c.need = QPER; c.turnRight = 0; c.quiz = null; }
+};
+const campOver = () => {
+  const c = G.camp, pf = profiles[c.profile]; if (!c || c.result || !pf) return;
+  const win = G.winner === c.side, n = c.right + c.wrong, acc = n ? c.right / n : 0;
+  const stars = win ? (acc >= .9 ? 3 : acc >= .6 ? 2 : 1) : 0;
+  if (stars > (pf.stars[c.level] || 0)) pf.stars[c.level] = stars;
+  saveProf();
+  c.result = { win, stars, best: pf.stars[c.level] || 0, next: win && c.level + 1 < WL.length ? c.level + 1 : null };
+};
+const campOff = () => { if (G.camp) { if (G.cpu) G.card[G.cpu] = null; G.cpu = null; G.camp = null; } };
 
 /* ---------- 电脑对手：一个人也能玩 ---------- */
 const LEVELS = {
@@ -361,6 +442,14 @@ const handler = async (req, res) => {
       }
       if (p === '/api/catalog') return json(res, 200, CATALOG);
       if (p === '/api/cards') return json(res, 200, Object.values(cards));
+      if (p === '/api/profiles') return json(res, 200, { profiles: Object.values(profiles).map(profSum), levels: levelList() });
+      if (p === '/api/record') {  // 学习记录：每关的字、哪些字答错过、最近几天答了多少
+        const pf = profiles[u.searchParams.get('id')]; if (!pf) return json(res, 404, { error: '没有这个小朋友' });
+        const st = c => ({ ch: c.ch, py: c.py, r: (pf.ch[c.ch] || {}).r || 0, w: (pf.ch[c.ch] || {}).w || 0 });
+        const days = Object.entries(pf.days).sort().slice(-7).map(([d, v]) => ({ d, ...v }));
+        const weak = ALLCH.map(st).filter(x => x.w > 0 && x.w >= x.r).sort((a, b) => b.w - a.w);
+        return json(res, 200, { ...profSum(pf), levels: WL.map(l => ({ i: l.i, name: l.name, stars: pf.stars[l.i] || 0, chars: l.chars.map(st) })), weak, days });
+      }
       if (p.startsWith('/img/')) return file(res, path.join(IMG, path.basename(p)));
       if (p === '/fonts/wenkai.css') return file(res, path.join(here, 'node_modules', 'lxgw-wenkai-screen-webfont', 'lxgwwenkaigbscreen.css'));
       if (p.startsWith('/fonts/files/')) return file(res, path.join(here, 'node_modules', 'lxgw-wenkai-screen-webfont', 'files', path.basename(p)), true);
@@ -431,28 +520,64 @@ const handler = async (req, res) => {
       if (p === '/api/done') { finishCast(+b.id); return json(res, 200, { ok: true }); }
       if (p === '/api/again') {
         if (G.busy) return json(res, 200, { error: '大招还在放' });
+        if (G.camp) Object.assign(G.camp, { asked: [], turnRight: 0, right: 0, wrong: 0, need: 0, turnKey: -1, bonus: null, quiz: null, result: null, last: null });
         G.phase = 'lobby'; maybeStart(); sync(); return json(res, 200, { ok: true });
       }
       if (p === '/api/leave') {  // 换角色：对战中途也可以，这一局就不算了
         if (!side) return json(res, 200, { ok: false });
         if (G.busy) { clearTimeout(G.busy.timer); G.busy = null; }
+        campOff();
         G.card[side] = null; G.phase = 'lobby'; G.winner = null; sync(); return json(res, 200, { ok: true });
       }
       if (p === '/api/cpu') {  // 和电脑打：b.level = easy / normal / hard；b.off = 不打了
         if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
         const foe = other(side);
-        if (b.off) { if (G.cpu) { G.card[G.cpu] = null; G.cpu = null; if (G.busy) { clearTimeout(G.busy.timer); G.busy = null; } G.phase = 'lobby'; G.winner = null; } sync(); return json(res, 200, { ok: true }); }
+        if (b.off) { if (G.cpu) { G.card[G.cpu] = null; G.cpu = null; G.camp = null; if (G.busy) { clearTimeout(G.busy.timer); G.busy = null; } G.phase = 'lobby'; G.winner = null; } sync(); return json(res, 200, { ok: true }); }
         if (!G.card[side]) return json(res, 200, { error: '先扫你自己的卡' });
         if (G.card[foe] && G.cpu !== foe) return json(res, 200, { error: '对手已经扫卡了' });
         G.level = LEVELS[b.level] ? b.level : 'normal';
-        G.cpu = foe; G.card[foe] = cpuCard(G.card[side].name); G.wins = { red: 0, blue: 0 };
+        G.camp = null; G.cpu = foe; G.card[foe] = cpuCard(G.card[side].name); G.wins = { red: 0, blue: 0 };
         if (G.phase !== 'lobby' && !G.busy) G.phase = 'lobby';
         maybeStart(); sync(); return json(res, 200, { ok: true, card: G.card[foe] });
+      }
+      if (p === '/api/profile') {  // 新建一个小朋友的档案
+        const name = String(b.name || '').trim().slice(0, 8); if (!name) return json(res, 200, { error: '写个名字吧' });
+        const old = Object.values(profiles).find(x => x.name === name); if (old) return json(res, 200, { ok: true, profile: profSum(old) });
+        const id = Date.now().toString(36); profiles[id] = { id, name, stars: {}, ch: {}, days: {} }; saveProf();
+        return json(res, 200, { ok: true, profile: profSum(profiles[id]) });
+      }
+      if (p === '/api/camp') {  // 开始闯某一关：和这一关的电脑对手打
+        if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
+        const pf = profiles[b.profile]; if (!pf) return json(res, 200, { error: '先选是谁在玩' });
+        const lv = +b.level; if (!(lv >= 0 && lv <= unlockedOf(pf))) return json(res, 200, { error: '这一关还没解锁' });
+        if (!G.card[side]) return json(res, 200, { error: '先扫你自己的卡' });
+        if (G.busy) { clearTimeout(G.busy.timer); G.busy = null; }
+        const foe = other(side);
+        G.cpu = foe; G.level = lv < 3 ? 'easy' : lv < 8 ? 'normal' : 'hard'; G.card[foe] = campCpu(lv);
+        G.camp = { side, profile: pf.id, level: lv, asked: [], turnRight: 0, right: 0, wrong: 0, need: 0, turnKey: -1, bonus: null, quiz: null, result: null, last: null };
+        G.phase = 'lobby'; G.winner = null; G.wins = { red: 0, blue: 0 };
+        maybeStart(); sync(); return json(res, 200, { ok: true });
+      }
+      if (p === '/api/quiz') {  // 这一题：同一回合重复要也是同一题
+        const c = G.camp; if (!c || c.side !== side || !c.need) return json(res, 200, { none: true });
+        if (!c.quiz) { c.quiz = makeQuiz(profiles[c.profile], c.level, c.asked); c.asked.push(c.quiz.ch); }
+        const { ans, ...q } = c.quiz; return json(res, 200, { quiz: q });
+      }
+      if (p === '/api/answer') {
+        const c = G.camp; if (!c || c.side !== side || !c.need || !c.quiz || c.quiz.id !== b.id) return json(res, 200, { error: '这道题过期了' });
+        const q = c.quiz, right = b.choice === q.ans;
+        record(profiles[c.profile], q.ch, right); right ? c.right++ : c.wrong++;
+        if (right) c.turnRight++;
+        c.need = Math.max(0, c.need - 1); c.bonus = [.8, 1.1, 1.4][Math.min(2, c.turnRight)];
+        c.last = { right, ch: q.ch, py: q.py, n: c.right + c.wrong }; c.quiz = null;
+        sync(); return json(res, 200, { right, ans: q.ans, ch: q.ch, py: q.py, word: q.word, wpy: q.wpy });
       }
       if (p === '/api/end') {  // 提前结束这一局：不算输赢
         if (G.phase !== 'battle') return json(res, 200, { ok: false });
         if (G.busy) { clearTimeout(G.busy.timer); G.busy = null; }
-        G.phase = 'over'; G.winner = null; sync(); return json(res, 200, { ok: true });
+        G.phase = 'over'; G.winner = null;
+        if (G.camp) G.camp.result = { win: false, stars: 0, ended: true, next: null };
+        sync(); return json(res, 200, { ok: true });
       }
     }
     res.writeHead(404); res.end('not found');

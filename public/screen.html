@@ -55,6 +55,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .tile.on .p{color:var(--ink)}
 /* 底部纸条 */
 /* 覆盖页 */
+.campb{position:absolute;top:2.2%;left:50%;transform:translateX(-50%);z-index:6;background:rgba(255,255,255,.92);border-radius:999px;padding:.35em 1.1em;font:700 clamp(16px,1.6vw,26px) var(--ui,system-ui);color:#4a3aa8;box-shadow:0 4px 0 rgba(0,0,0,.15);white-space:nowrap}
+.campb.ok{background:#d9f7de;color:#1f7a35}.campb.no{background:#ffe4e0;color:#b3261e}
 .ov{position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:linear-gradient(#5fb4f2,#bfe6ff 55%,#9fdc6a 55%,#62b648)}
 .ov[hidden]{display:none}
 .lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4vw;width:min(80vw,1400px)}
@@ -122,6 +124,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div id="flash"></div>
   <div id="learn" aria-live="polite"><div class="sheet"><div class="tiles" id="tiles"></div></div></div>
 
+  <div class="campb" id="campB" hidden></div>
   <div class="ov" id="lobby" hidden>
     <div class="lobby">
       <div class="pan" style="--sc:var(--red)"><h2>红方</h2><div class="qr"><img id="qrRed" alt="红方加入二维码"></div><div class="cardv" id="cRed"></div></div>
@@ -471,13 +474,20 @@ const render=()=>{if(!G)return;
  $('lobby').hidden=G.phase!=='lobby';
  const over=G.phase==='over'&&!playing;$('over').hidden=!over;
  if(over){const w=G.winner;$('winT').style.setProperty('--sc',w?SIDE[w].col:'#5b6378');$('winT').textContent=w?`${SIDE[w].n}赢了！`:'这一局提前结束';
+  const C=G.camp&&G.camp.result;if(C&&!C.ended)$('winT').textContent=(C.win?`第${G.camp.level+1}关 过关！`:'差一点点，再试一次！')+'★'.repeat(C.stars)+'☆'.repeat(3-C.stars);
   const L=G.learned||[];
   $('winTiles').innerHTML=L.map(x=>tile(x.ch,x.py)).join('')}
+ campBadge();
  if(G.phase==='battle'&&!playing){const who=G.busy?G.busy.side:G.turn,key=(G.busy?'b'+G.busy.stage:'t')+who+G.hp.red+G.hp.blue;
   if(key!==lastKey&&performance.now()>introUntil){lastKey=key;type(!G.busy?`${cardName(who)}要怎么做？`:G.busy.stage==='design'?`${cardName(who)}在想大招……`:G.busy.stage==='play'?`${cardName(who)}使出了${G.busy.name||'大招'}！`:`${cardName(who)}要使出${G.busy.name||'大招'}了！${cardName(who==='red'?'blue':'red')}怎么防？`,started)}}
  if(G.phase==='battle'&&G.busy&&!playing){face(G.busy.side);say(`「${G.busy.text}」`);charge(true)}
  else if(!G.busy){charge(false);if(!playing)say('')}};
-let lastOver='',lastKey='';
+let lastOver='',lastKey='',flashK='',flashUntil=0;
+/* 闯关：上方显示第几关、谁在闯、答对几题；刚答完题闪一下对错 */
+const campBadge=()=>{const c=G.camp,el=$('campB');if(!c||G.phase!=='battle'){el.hidden=true;return}el.hidden=false;
+ const k=c.right+'/'+c.wrong;if(c.last&&k!==flashK){flashK=k;flashUntil=performance.now()+3500;setTimeout(()=>G&&campBadge(),3600)}
+ if(c.last&&performance.now()<flashUntil){el.className='campb '+(c.last.right?'ok':'no');el.textContent=c.last.right?`答对了！「${c.last.ch}」威力加强`:`「${c.last.ch}」读 ${c.last.py}，记住啦`;return}
+ el.className='campb';el.textContent=`第${c.level+1}关 ${c.lname} · ${c.who||''} 答对 ${c.right} 题`+(c.need?' · 正在答题':'')};
 const overSpeak=()=>{if(!G||G.phase!=='over'||playing)return;const k=G.winner+G.wins.red+G.wins.blue;if(k===lastOver)return;lastOver=k;
  const L=G.learned||[];if(L.length&&started)speak([`这一局我们认识了${L.length}个字：${L.map(x=>x.ch).join('，')}。`])};
 fetch('/api/info').then(r=>r.json()).then(j=>{$('qrRed').src='/api/qr?text='+encodeURIComponent(j.phone.red);$('qrBlue').src='/api/qr?text='+encodeURIComponent(j.phone.blue)});
