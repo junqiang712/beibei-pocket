@@ -460,7 +460,7 @@ const play=async m=>{playing=m.id;render();const s={...m.spec},side=m.side,foe=s
  if(d)await learnMoment(d.name,d.py);
  if(m.ko){koT=clock;tone(880,220,1.2,'square',.06);await type(`${cardName(foe)}倒下了！`);await wait(1800)}
  else face('red');
- playing=null;lastKey='';fetch('/api/done',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:m.id})}).catch(()=>{})};
+ playing=null;lastKey='';render();overSpeak();fetch('/api/done',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:m.id})}).catch(()=>{})};
 
 /* 大厅和状态 */
 const cardHtml=c=>c?`<div class="pic">${SHARED.look(c)?draw(SHARED.look(c)):c.img?`<img src="${esc(c.img)}" alt="">`:''}</div>`:'';
@@ -470,7 +470,7 @@ const render=()=>{if(!G)return;
  if(!playing)hpUI(G.hp);
  $('lobby').hidden=G.phase!=='lobby';
  const over=G.phase==='over'&&!playing;$('over').hidden=!over;
- if(over){const w=G.winner;$('winT').style.setProperty('--sc',SIDE[w].col);$('winT').textContent=`${SIDE[w].n}赢了！`;
+ if(over){const w=G.winner;$('winT').style.setProperty('--sc',w?SIDE[w].col:'#5b6378');$('winT').textContent=w?`${SIDE[w].n}赢了！`:'这一局提前结束';
   const L=G.learned||[];
   $('winTiles').innerHTML=L.map(x=>tile(x.ch,x.py)).join('')}
  if(G.phase==='battle'&&!playing){const who=G.busy?G.busy.side:G.turn,key=(G.busy?'b'+G.busy.stage:'t')+who+G.hp.red+G.hp.blue;

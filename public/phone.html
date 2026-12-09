@@ -93,6 +93,7 @@ video,.shot{width:100%;border-radius:20px;background:#000;display:block;aspect-r
 .heard:empty{display:none}
 .wait{text-align:center;font-size:40px;padding:40px 0 20px}
 .msg{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:14px 16px;border-radius:18px;background:var(--ink);color:#fff;font-size:24px;text-align:center;z-index:9}
+.ctl{margin-top:14px}.ctlrow{display:flex;gap:10px}.ctlrow .btn{flex:1;min-height:46px;font-size:19px}.ctlrow+.ctlrow{margin-top:10px}
 .tip{font:600 14px var(--ui);color:var(--muted);text-align:center}
 .tip a{color:var(--sc)}
 .file{position:relative;overflow:hidden}
@@ -240,6 +241,12 @@ details form{margin-top:10px}
     <button class="btn ghost small" id="change2">换卡</button>
   </section>
 
+  <!-- 对战中：换角色 / 提前结束 -->
+  <section id="vCtl" class="ctl" hidden>
+    <div class="ctlrow"><button class="btn ghost small" id="swapBtn" type="button">换角色</button><button class="btn ghost small" id="endBtn" type="button">结束这局</button></div>
+    <div class="ctlrow" id="ctlPick" hidden><button class="btn small" type="button" data-s="red" style="background:#ef4b3f">换 A（红方）</button><button class="btn small" type="button" data-s="blue" style="background:#2f7de1">换 B（蓝方）</button></div>
+  </section>
+
   <p class="tip" id="tip"></p>
 </div>
 <div class="msg" id="msg" hidden role="status"></div>
@@ -266,6 +273,11 @@ const both=()=>side==='both';
 const actSide=()=>{if(!both())return side;if(G&&G.phase==='battle'){const b=G.busy;if(b&&b.stage==='defend')return other(b.side);return G.turn}return slot};
 const post=(p,b,s)=>fetch(p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({side:s||actSide(),...b})}).then(r=>r.json()).catch(()=>({error:'连不上服务器，看看 Wi-Fi'}));
 const views=['vSide','vSlots','vScan','vReg','vMagic','vMe','vWait','vCast','vDef','vTap','vOver'];
+/* 对战中随时可以：换角色、提前结束 */
+const ctl=()=>{const on=!!(side&&G&&G.phase==='battle'&&!tapping&&!magic&&!pending);$('vCtl').hidden=!on;if(!on)$('ctlPick').hidden=true};
+$('endBtn').addEventListener('click',()=>{if(confirm('结束这一局吗？这局不算输赢。'))post('/api/end',{})});
+$('swapBtn').addEventListener('click',()=>{if(!both()){if(confirm('换角色吗？这一局就结束了。'))leave();return}$('ctlPick').hidden=!$('ctlPick').hidden});
+$('ctlPick').addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;$('ctlPick').hidden=true;await post('/api/leave',{},s);slot=s});
 const show=(...ids)=>{for(const v of views)$(v).hidden=!ids.includes(v)};
 const picOf=c=>c?(SHARED.look(c)?draw(SHARED.look(c)):c.img?`<img src="${esc(c.img)}" alt="">`:'')+(c.drawing?`<img class="orig" src="${esc(c.drawing)}" alt="画">`:''):'';
 
@@ -342,7 +354,7 @@ $('modeBtn').addEventListener('click',()=>choose(both()?'red':'both'));
 
 /* ---------- 点点点：3 秒里点得越快越用力 ---------- */
 let tapping=null;
-const startTap=(kind,payload)=>{if(tapping||busy)return;tapping={kind,payload,taps:0,t0:0};stopMic();
+const startTap=(kind,payload)=>{if(tapping||busy)return;tapping={kind,payload,taps:0,t0:0};stopMic();$('vCtl').hidden=true;
  $('tapT').textContent=kind==='atk'?'快点点点！越快越用力':'快点点点！用力挡住';$('tapBar').style.width='0';$('tapPw').textContent='';
  const ck=$('tapClock');ck.classList.remove('run');void ck.offsetWidth;show('vTap');navigator.vibrate&&navigator.vibrate(40);
  tapping.auto=setTimeout(()=>beginTap(),2500)};
@@ -404,7 +416,8 @@ const wait=(card,t,extra)=>{$('mePic').innerHTML=picOf(card);show(card?'vMe':nul
 const renderDraft=()=>{$('draftBox').hidden=!draft;$('heroBtn').hidden=!!draft;if(!draft)return;const c=draft.card,k=c.name+c.moves.length;
  if($('draftBox').dataset.k!==k){$('draftBox').dataset.k=k;$('draftPic').innerHTML=picOf(c);$('draftName').innerHTML=rb(c.name,c.py||pyOf(c.name));$('draftMoves').innerHTML=moveBtns(c,1)}
  $('scanT').textContent=`扫${c.name}的二维码`};
-const render=()=>{if(!side){show('vSide');setTop(null,'大招工坊');return}if(magic){show('vMagic');return}if(tapping)return;
+const render=()=>{render0();ctl()};
+const render0=()=>{if(!side){show('vSide');setTop(null,'大招工坊');return}if(magic){show('vMagic');return}if(tapping)return;
  if(!G)return;
  const B=both(),act=actSide(),me=G.card[act];
  $('modeBtn').textContent=B?'分开用两部手机':'一部手机玩两边';
@@ -416,7 +429,7 @@ const render=()=>{if(!side){show('vSide');setTop(null,'大招工坊');return}if(
   setTop(side,SN[side]);if(!me||draft){$('scanT').textContent='扫卡片';renderDraft();show('vScan');if(!stream)$('liveBtn').hidden=!canLive;return}
   stopLive();wait(me,G.card[other(side)]?'马上开始':'等对手扫卡',true);return}
  stopLive();
- if(G.phase==='over'){const w=G.winner;setTop(B?w:side,B?'一部手机':SN[side]);$('mePic').innerHTML=picOf(G.card[B?w:side]);show('vMe','vOver');$('overT').textContent=B?`${SN[w]}赢了！`:G.winner===side?'你赢了！':'下次加油！';return}
+ if(G.phase==='over'){const w=G.winner;setTop(B?w:side,B?'一部手机':SN[side]);$('mePic').innerHTML=picOf(G.card[B&&w?w:side==='both'?'red':side]);show('vMe','vOver');$('overT').textContent=!w?'这一局提前结束':B?`${SN[w]}赢了！`:w===side?'你赢了！':'下次加油！';return}
  /* 对战 */
  const b=G.busy;
  if(!b){if(B||G.turn===side){const t=G.turn,c=G.card[t];setTop(t,(B?AB[t]+' · ':'')+SN[t]);show('vCast');

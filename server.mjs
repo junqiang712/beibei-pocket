@@ -379,9 +379,15 @@ const handler = async (req, res) => {
         if (G.busy) return json(res, 200, { error: '大招还在放' });
         G.phase = 'lobby'; maybeStart(); sync(); return json(res, 200, { ok: true });
       }
-      if (p === '/api/leave') {
-        if (!side || G.busy) return json(res, 200, { ok: false });
+      if (p === '/api/leave') {  // 换角色：对战中途也可以，这一局就不算了
+        if (!side) return json(res, 200, { ok: false });
+        if (G.busy) { clearTimeout(G.busy.timer); G.busy = null; }
         G.card[side] = null; G.phase = 'lobby'; G.winner = null; sync(); return json(res, 200, { ok: true });
+      }
+      if (p === '/api/end') {  // 提前结束这一局：不算输赢
+        if (G.phase !== 'battle') return json(res, 200, { ok: false });
+        if (G.busy) { clearTimeout(G.busy.timer); G.busy = null; }
+        G.phase = 'over'; G.winner = null; sync(); return json(res, 200, { ok: true });
       }
     }
     res.writeHead(404); res.end('not found');
