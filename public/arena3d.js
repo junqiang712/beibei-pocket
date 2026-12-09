@@ -117,41 +117,52 @@ function create(THREE,canvas){
    body.add(mesh(new THREE.CylinderGeometry(1,1,.12,48),toon('#ffffff'),{r:[Math.PI/2,0,0],p:[0,1.25,0]}));
    body.add(mesh(new THREE.CircleGeometry(.9,48),new THREE.MeshBasicMaterial({map:tex}),{p:[0,1.25,.07]}));g.userData={h:2.4,body};return g}
   const L=look,o=L.id==='custom'?{ears:L.ears,extras:L.extras||[L.extra],mark:L.mark}:(B3[L.id]||{});
-  const [rx,ry]=L.shape||[34,32],a=rx/34,b=ry/32,c=(a+b)/2*.95,cy=b+.28;const z=surf(a,b,c,cy);
+  /* 自己设计的角色：大头小身子，有手有脚（内置的老角色还是圆球） */
+  const chibi=L.id==='custom';
+  const [rx,ry]=L.shape||[34,32],a0=rx/34,b0=ry/32,a=chibi?a0*.74:a0,b=chibi?b0*.66:b0,c=chibi?(a+b)/2*.92:(a+b)/2*.95,cy=chibi?1.58:b+.28;const z=surf(a,b,c,cy);
   const bodyC=L.body,dark=L.dark,belly=L.belly,ex=o.extras||[];
+  const BY=chibi?.66:cy,BA=chibi?.5*a0:a,BB=chibi?.52:b,BC=chibi?.46:c;
   const main=mesh(SPH,toon(bodyC),{p:[0,cy,0],s:[a,b,c]});body.add(main);
   const line=mesh(SPH,basic(dark,{side:THREE.BackSide}),{p:[0,cy,0],s:[a*1.04,b*1.04,c*1.04],shadow:false});body.add(line);
   const add=(m)=>{body.add(m);return m};
-  if(o.mark==='belly'||L.mark==='belly')add(mesh(SPH,toon(belly),{p:[0,cy-.28*b,c*.5],s:[.62*a,.58*b,.55*c],shadow:false}));
+  if(chibi){add(mesh(SPH,toon(bodyC),{p:[0,BY,0],s:[BA,BB,BC]}));add(mesh(SPH,basic(dark,{side:THREE.BackSide}),{p:[0,BY,0],s:[BA*1.05,BB*1.05,BC*1.05],shadow:false}));
+   if(L.mark==='belly'||L.mark==='star'||ex.includes('beak'))add(mesh(SPH,toon(belly),{p:[0,BY-.05,BC*.3],s:[BA*.74,BB*.74,BC*.74],shadow:false}));
+   if(L.mark==='star'){const sh=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?.07:.16,an=Math.PI/2+i*Math.PI/5;sh[i?'lineTo':'moveTo'](Math.cos(an)*r,Math.sin(an)*r)}
+    add(mesh(new THREE.ShapeGeometry(sh),basic(dark),{p:[0,BY,BC*1.02+.005],shadow:false}))}
+   if(!ex.includes('wings')&&!ex.includes('claws'))for(const s of [-1,1])add(mesh(SPH,toon(bodyC),{p:[s*(BA+.02),BY+.12,.14],s:[.12,.2,.12],r:[.3,0,s*.7]}))}
+  else if(o.mark==='belly'||L.mark==='belly')add(mesh(SPH,toon(belly),{p:[0,cy-.28*b,c*.5],s:[.62*a,.58*b,.55*c],shadow:false}));
   if(o.spots||o.mark==='spots')for(const [x,y] of [[-.7,.1],[.75,.25],[.6,-.35],[-.55,-.4]])add(mesh(SPH,toon(dark,{transparent:true,opacity:.55}),{p:[x*a,cy+y*b,z(x*a,cy+y*b)*.97],s:[.14,.14,.08],shadow:false}));
   if(o.mark==='stripes')for(const s of [-1,1])for(const y of [0,-.3])add(mesh(new THREE.BoxGeometry(.3,.07,.07),toon(dark),{p:[s*.82*a,cy+y*b,z(s*.82*a,cy+y*b)*.8],r:[0,s*.9,0],shadow:false}));
-  if(o.mark==='star')add(mesh(SPH,toon(belly),{p:[0,cy-.3*b,c*.62],s:[.3*a,.28*b,.45*c],shadow:false}));
+  if(o.mark==='star'&&!chibi)add(mesh(SPH,toon(belly),{p:[0,cy-.3*b,c*.62],s:[.3*a,.28*b,.45*c],shadow:false}));
   /* 脚 */
-  for(const s of [-1,1])add(mesh(SPH,toon(dark),{p:[s*.42*a,.14,.3*c],s:[.3,.17,.38]}));
+  for(const s of [-1,1])add(chibi?mesh(SPH,toon(bodyC),{p:[s*.24*a0,.1,.18],s:[.17,.11,.24]}):mesh(SPH,toon(dark),{p:[s*.42*a,.14,.3*c],s:[.3,.17,.38]}));
   /* 眼睛 */
-  let ey=cy+.14*b,eyeX=.3*a,er=L.ring?.15:.18,eyeZ=null;
+  let ey=chibi?cy-.02*b:cy+.14*b,eyeX=chibi?.36*a:.3*a,er=chibi?.15:L.ring?.15:.18,eyeZ=null;
   if(ex.includes('frogeyes')){for(const s of [-1,1])add(mesh(SPH,toon(bodyC),{p:[s*.4*a,cy+.82*b,.15*c],s:[.34,.32,.32]}));ey=cy+.86*b;eyeX=.4*a;eyeZ=.15*c+.3;er=.16}
   if(ex.includes('stalks')){for(const s of [-1,1])add(mesh(CYL,toon(dark),{p:[s*.3*a,cy+.95*b,.2*c],s:[.06,.5,.06]}));ey=cy+1.22*b;eyeX=.3*a;eyeZ=.2*c+.1}
   const eyes=[];for(const s of [-1,1]){const x=s*eyeX,zz=eyeZ!=null?eyeZ:z(x,ey);
-   if(L.ring||eyeZ!=null)add(mesh(SPH,toon('#ffffff'),{p:[x,ey,zz],s:[er*1.55,er*1.55,er*.9],shadow:false}));
-   const e=add(mesh(SPH,basic('#1b1b2a'),{p:[x,ey,zz+.04],s:[er,er*1.15,er*.7],shadow:false}));e.userData.sy=er*1.15;eyes.push(e);
-   add(mesh(SPH,basic('#ffffff'),{p:[x+.05,ey+.06,zz+.04+er*.55],s:[er*.36,er*.36,er*.2],shadow:false}));
-   const by=cy-.06*b,bx=s*.58*a;add(mesh(SPH,basic('#ff7aa2',{transparent:true,opacity:.55}),{p:[bx,by,z(bx,by)+.01],s:[.13,.08,.04],shadow:false}))}
-  if(!ex.includes('beak')){const m=mesh(new THREE.TorusGeometry(.09,.022,8,20,Math.PI),basic('#2a1a12'),{p:[0,cy-.1*b,z(0,cy-.1*b)+.01],r:[0,0,Math.PI],shadow:false});add(m)}
+   if((L.ring&&!chibi)||eyeZ!=null)add(mesh(SPH,toon('#ffffff'),{p:[x,ey,zz],s:[er*1.55,er*1.55,er*.9],shadow:false}));
+   const e=add(mesh(SPH,basic('#1b1b2a'),{p:[x,ey,zz+.02],s:[er,er*(chibi?1.35:1.15),er*.7],shadow:false}));e.userData.sy=er*(chibi?1.35:1.15);eyes.push(e);
+   add(mesh(SPH,basic('#ffffff'),{p:[x+.05,ey+(chibi?.08:.06),zz+.04+er*.55],s:[er*(chibi?.42:.36),er*(chibi?.42:.36),er*.2],shadow:false}));
+   if(chibi)add(mesh(SPH,basic('#ffffff'),{p:[x-.04,ey-.09,zz+.04+er*.5],s:[er*.18,er*.18,er*.1],shadow:false}));
+   const by=chibi?cy-.3*b:cy-.06*b,bx=s*(chibi?.6:.58)*a;add(mesh(SPH,basic('#ff7aa2',{transparent:true,opacity:.55}),{p:[bx,by,z(bx,by)+.01],s:chibi?[.16,.1,.04]:[.13,.08,.04],shadow:false}))}
+  if(!ex.includes('beak')){const my=chibi?cy-.3*b:cy-.1*b;const m=mesh(new THREE.TorusGeometry(chibi?.07:.09,.022,8,20,Math.PI),basic('#2a1a12'),{p:[0,my,z(0,my)+.01],r:[0,0,Math.PI],shadow:false});add(m)}
   /* 耳朵 */
   const ears=o.ears||'none';
   for(const s of [-1,1]){
    if(ears==='round'){add(mesh(SPH,toon(dark),{p:[s*.6*a,cy+.78*b,-.05],s:[.3,.3,.2]}));add(mesh(SPH,toon(belly),{p:[s*.6*a,cy+.78*b,.1],s:[.15,.15,.1],shadow:false}))}
-   if(ears==='pointy'){add(mesh(CONE,toon(bodyC),{p:[s*.5*a,cy+.95*b,0],s:[.3,.75,.22],r:[0,0,-s*.35]}));add(mesh(CONE,toon(belly),{p:[s*.5*a,cy+.92*b,.12],s:[.16,.45,.08],r:[0,0,-s*.35],shadow:false}))}
+   if(ears==='pointy'&&chibi){const ear=new THREE.Group();ear.position.set(s*.5*a,cy+.78*b,0);ear.rotation.z=-s*.42;
+    ear.add(mesh(CONE,toon(bodyC),{p:[0,.42,0],s:[.22,.95,.14]}));ear.add(mesh(CONE,toon(dark),{p:[0,.72,0],s:[.1,.34,.07]}));ear.add(mesh(CONE,toon(belly),{p:[0,.36,.07],s:[.12,.6,.05],shadow:false}));add(ear)}
+   else if(ears==='pointy'){add(mesh(CONE,toon(bodyC),{p:[s*.5*a,cy+.95*b,0],s:[.3,.75,.22],r:[0,0,-s*.35]}));add(mesh(CONE,toon(belly),{p:[s*.5*a,cy+.92*b,.12],s:[.16,.45,.08],r:[0,0,-s*.35],shadow:false}))}
    if(ears==='long'){add(mesh(SPH,toon(bodyC),{p:[s*.36*a,cy+1.45*b,-.05],s:[.22,.72,.15],r:[0,0,-s*.2]}));add(mesh(SPH,toon(belly),{p:[s*.36*a,cy+1.45*b,.06],s:[.1,.5,.08],r:[0,0,-s*.2],shadow:false}))}
    if(ears==='horns')add(mesh(CONE,toon('#ffe7a3'),{p:[s*.42*a,cy+.95*b,0],s:[.13,.6,.13],r:[0,0,-s*.45]}));
    if(ears==='cat')add(mesh(CONE,toon(dark),{p:[s*.48*a,cy+.92*b,0],s:[.28,.6,.2],r:[0,0,-s*.38]}))}
   /* 其他零件 */
   const anim=[];
   for(const e of ex){
-   if(e==='wings')for(const s of [-1,1]){const w=new THREE.Group();w.position.set(s*.95*a,cy+.05,-.1);w.add(mesh(SPH,toon(ex.includes('beak')?dark:belly),{p:[s*.3,0,0],s:[.42,.16,.55],r:[0,0,s*.5]}));add(w);anim.push(t=>{w.rotation.z=s*Math.sin(t*6)*.35})}
-   if(e==='tail'){const cv=new THREE.CatmullRomCurve3([new THREE.Vector3(.3*a,.35,-.6*c),new THREE.Vector3(1.05*a,.55,-.85*c),new THREE.Vector3(1.35*a,1.15,-.6*c),new THREE.Vector3(1.2*a,1.5,-.4*c)]);
-    const t=add(mesh(new THREE.TubeGeometry(cv,24,.14,10),toon(dark)));anim.push(k=>{t.rotation.y=Math.sin(k*3)*.15})}
+   if(e==='wings')for(const s of [-1,1]){const w=new THREE.Group();w.position.set(s*.92*BA,BY+(chibi?.14:.05),-.1);w.add(mesh(SPH,toon(ex.includes('beak')?dark:belly),chibi?{p:[s*.16,0,0],s:[.26,.1,.32],r:[0,0,s*.7]}:{p:[s*.3,0,0],s:[.42,.16,.55],r:[0,0,s*.5]}));add(w);anim.push(t=>{w.rotation.z=s*Math.sin(t*6)*.35})}
+   if(e==='tail'){const ta=chibi?BA:a,tc=chibi?BC:c,cv=new THREE.CatmullRomCurve3([new THREE.Vector3(.3*ta,.35,-.6*tc),new THREE.Vector3(1.05*ta,.55,-.85*tc),new THREE.Vector3(1.35*ta,1.15,-.6*tc),new THREE.Vector3(1.2*ta,1.5,-.4*tc)]);
+    const t=add(mesh(new THREE.TubeGeometry(cv,24,chibi?.1:.14,10),toon(chibi?bodyC:dark)));if(chibi)t.add(mesh(SPH,toon(dark),{p:[1.2*ta,1.5,-.4*tc],s:[.15,.15,.15]}));anim.push(k=>{t.rotation.y=Math.sin(k*3)*.15})}
    if(e==='spikes'||e==='spikesAll'){const n=e==='spikesAll'?26:7;for(let i=0;i<n;i++){let th,ph;if(n>7){th=i/n*Math.PI*2*2.6;ph=Math.acos(1-2*(i+.5)/n)}else{th=Math.PI*(.15+i/6*.7);ph=.35+.35*Math.abs(i-3)/3}
      const dir=new THREE.Vector3(Math.cos(th)*Math.sin(ph),Math.cos(ph),Math.sin(th)*Math.sin(ph)*(n>7?1:-1));if(n>7&&dir.z>.55&&dir.y<.6)continue;
      const p=new THREE.Vector3(dir.x*a,cy+dir.y*b,dir.z*c);const m=mesh(CONE,toon(dark),{p:[p.x,p.y,p.z],s:[.16,.42,.16]});m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);add(m)}}
@@ -162,8 +173,8 @@ function create(THREE,canvas){
    if(e==='antenna')for(const s of [-1,1]){add(mesh(CYL,toon(dark),{p:[s*.25*a,cy+1.05*b,0],s:[.035,.5,.035],r:[0,0,-s*.35]}));add(mesh(SPH,toon(belly),{p:[s*(.25*a+.2),cy+1.27*b,0],s:[.12,.12,.12]}))}
    if(e==='fins')for(const s of [-1,1])add(mesh(SPH,toon(dark),{p:[s*.95*a,.45,.2],s:[.4,.1,.25],r:[0,s*.4,-s*.3]}));
    if(e==='crown'){add(mesh(new THREE.CylinderGeometry(.32,.28,.18,10,1,true),toon('#ffd23f',{side:THREE.DoubleSide}),{p:[0,cy+.98*b,0]}));for(let i=0;i<5;i++){const an=i/5*Math.PI*2;add(mesh(CONE,toon('#ffd23f'),{p:[Math.cos(an)*.3,cy+.98*b+.18,Math.sin(an)*.3],s:[.07,.2,.07]}))}}
-   if(e==='shell'){add(mesh(SPH,toon(dark),{p:[0,cy+.05,-.32*c],s:[a*1.12,b*1.02,c*.85]}));for(const [x,y] of [[0,.5],[-.5,.05],[.5,.05],[0,-.35]])add(mesh(SPH,toon('#9fe3dc'),{p:[x*a,cy+y*b,-.32*c-c*.78],s:[.18,.18,.05],shadow:false}))}
-   if(e==='claws')for(const s of [-1,1]){const cl=new THREE.Group();cl.position.set(s*1.18*a,cy+.15,.25);cl.add(mesh(SPH,toon(bodyC),{s:[.36,.3,.3]}));
+   if(e==='shell'){add(mesh(SPH,toon(dark),{p:[0,BY+.05,-.32*BC],s:[BA*1.12,BB*1.02,BC*.85]}));for(const [x,y] of [[0,.5],[-.5,.05],[.5,.05],[0,-.35]])add(mesh(SPH,toon('#9fe3dc'),{p:[x*BA,BY+y*BB,-.32*BC-BC*.78],s:[.18,.18,.05],shadow:false}))}
+   if(e==='claws')for(const s of [-1,1]){const cl=new THREE.Group();cl.position.set(s*1.18*BA,BY+.15,.25);cl.add(mesh(SPH,toon(bodyC),{s:[.36,.3,.3]}));
     cl.add(mesh(CONE,toon(bodyC),{p:[s*.08,.36,0],s:[.14,.45,.14],r:[0,0,-s*.25]}));cl.add(mesh(CONE,toon(bodyC),{p:[s*.22,.28,0],s:[.1,.35,.1],r:[0,0,-s*.7]}));add(cl);anim.push(t=>{cl.rotation.z=s*Math.sin(t*4)*.12})}
    if(e==='beak'){add(mesh(CONE,toon('#ffb21f'),{p:[0,cy-.02*b,c*.95+.2],s:[.18,.55,.14],r:[Math.PI/2,0,0]}));add(mesh(SPH,toon(L.id==='custom'?dark:'#ff8a1f'),{p:[0,cy+.85*b,.1],s:[.22,.3,.5],r:[-.4,0,0]}))}
    if(e==='petals')for(let i=0;i<6;i++){const an=-Math.PI*.9+i/5*Math.PI*.8;add(mesh(SPH,toon('#ecb2f7'),{p:[Math.cos(an)*.65*a,cy+.75*b+Math.sin(-an)*.25,-.25],s:[.22,.45,.12],r:[0,0,an+Math.PI/2]}));if(i===0)add(mesh(SPH,toon('#ffd23f'),{p:[0,cy+1.05*b,0],s:[.12,.12,.12]}))}
