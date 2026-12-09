@@ -182,30 +182,32 @@ ant auth login   # 或者设置 ANTHROPIC_API_KEY
 
 然后重新 `npm start`。默认用 `claude-opus-5-5`（effort 设为 low，出招等待更短），可用环境变量 `CLAUDE_MODEL` 换模型，`USE_CLAUDE=0` 关闭。请求开了服务器端拒答兜底（`fallbacks: "default"`），被拒或出错时自动退回关键词设计。
 
-## 用 BytePlus 方舟（ModelArk）代替 Claude（可选）
+## 用 OpenRouter 或 BytePlus 方舟代替 Claude（可选）
 
-拍照变角色、设计喊出来的大招、理解孩子说的防守，默认用 Claude。没有 Claude，或者想用方舟时：
+拍照变角色、设计喊出来的大招、理解孩子说的防守，默认用 Claude。没有 Claude，或者想用别的模型时，二选一：
 
-1. 在 BytePlus 控制台 → ModelArk 开通模型，拿一个 API Key（`ark-` 开头）。
-2. 先试试 key 能不能用（第二行会再测看图）：
+- **OpenRouter**（推荐，一个 key 能用很多家的模型）：到 https://openrouter.ai 注册、充值，在 Keys 里建一个 key（`sk-or-` 开头）。
+- **BytePlus 方舟（ModelArk）**：控制台 → ModelArk 开通模型，拿一个 `ark-` 开头的 key。
+
+先试试能不能用（第二行会再测看图）：
 
 ```bash
-export ARK_API_KEY=你的key
+export OPENROUTER_API_KEY=你的key
 ```
 
 ```bash
-node tools/ark-test.mjs
+node tools/ai-test.mjs
 ```
 
 ```bash
-node tools/ark-test.mjs 一张角色照片.jpg
+node tools/ai-test.mjs 一张角色照片.jpg
 ```
 
-3. 能用就照常启动 `node server.mjs`，终端会显示「技能设计：方舟（模型名）」。
+方舟就把第一行换成 `export ARK_API_KEY=你的key`。能用就照常 `node server.mjs`，终端会显示「技能设计：……用 OpenRouter / 方舟」。
 
-- 有 Claude 时优先用 Claude；Claude 登录不了时自动换方舟。想一直用方舟：再加 `export AI=ark`。
-- 默认模型 `dola-seed-2-1-turbo-260628`、东南亚节点；要换用 `ARK_MODEL`、`ARK_BASE`。
-- 方舟出错时那一次改用关键词 / 随机拼角色，游戏不会卡住；key 不对会在终端提示，这次启动就不再用方舟。
+- **选模型**：OpenRouter 默认 `openrouter/auto`（自动挑）。想固定一个能看图的模型，先 `node tools/ai-test.mjs --models` 看列表，再 `export OPENROUTER_MODEL=模型id`。方舟默认 `dola-seed-2-1-turbo-260628`，可用 `ARK_MODEL` 换。
+- **顺序**：有 Claude 时优先用 Claude，Claude 登录不了时当场换 OpenRouter / 方舟。两个 key 都设置时用 OpenRouter；想用方舟加 `export AI=ark`；想一直不用 Claude 加 `export AI=openrouter`（或 `ark`）。
+- 出错时那一次改用关键词 / 随机拼角色，游戏不会卡住；key 不对会在终端提示，这次启动就不再用它。
 - key 只放在自己电脑上，不要写进代码，也不要发到聊天里。
 
 ## 文件
