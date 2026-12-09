@@ -63,6 +63,8 @@ video,.shot{width:100%;border-radius:20px;background:#000;display:block;aspect-r
 .els{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .el{border:3px solid var(--c);border-radius:18px;background:#fff;font-size:44px;padding:4px 8px 8px;line-height:1}
 .el[aria-pressed=true]{background:var(--c);box-shadow:0 0 0 4px var(--sun)}
+.mic.off{opacity:.55;filter:grayscale(.4)}
+.heard a{color:inherit;font-weight:700}
 .mv8{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .mv{border:3px solid color-mix(in srgb,var(--c) 70%,#000);border-radius:18px;background:color-mix(in srgb,var(--c) 18%,#fff);padding:4px 2px 8px;font:inherit;font-size:min(7.4vw,30px);line-height:1.1;color:inherit;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000)}
 .mv:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 55%,#000)}
@@ -378,6 +380,12 @@ if(SR&&window.isSecureContext){for(const id of ['mic','mic2']){const btn=$(id),o
  btn.addEventListener('pointerdown',start);for(const ev of ['pointerup','pointercancel','pointerleave'])btn.addEventListener(ev,stop);
  btn.addEventListener('contextmenu',e=>e.preventDefault())}
  $('castI').placeholder='或者打字';$('defI').placeholder='或者打字'}
+/* 话筒用不了时也显示出来：点一下告诉孩子怎么办，并打开打字框（键盘上的 🎤 也能说话） */
+else for(const id of ['mic','mic2']){const btn=$(id),out=$(id==='mic'?'heard':'heard2');btn.hidden=false;btn.classList.add('off');
+ btn.addEventListener('click',e=>{e.preventDefault();const box=btn.parentElement.querySelector('details.type');if(box)box.open=true;
+  if(!window.isSecureContext&&httpsUrl)out.innerHTML=`要按住话筒说话，先<a href="${esc(httpsUrl)}/p${side?'?side='+side:''}">打开安全连接</a>（第一次要点“继续访问”）。现在可以点下面输入框，用键盘上的 🎤 说`;
+  else out.textContent='这个浏览器不能直接听，点下面输入框，用键盘上的 🎤 说';
+  const inp=box&&box.querySelector('input');if(inp)inp.focus()})}
 
 /* ---------- 其他按钮 ---------- */
 document.querySelectorAll('[data-side]').forEach(b=>b.addEventListener('click',()=>choose(b.dataset.side)));
@@ -428,7 +436,8 @@ const connect=()=>{if(es)es.close();es=new EventSource(`/events?role=phone&side=
 const choose=s=>{side=s;localStorage.setItem('dzgf.side',s);document.cookie=`side=${s};path=/;max-age=31536000`;history.replaceState(null,'',`/p?side=${s}`);connect();render()};
 
 fetch('/api/catalog').then(r=>r.json()).then(j=>{CATA=j;renderRegPicks();renderBig();elBtns($('regEl'),regEl,e=>regEl=e);render()}).catch(()=>{});
-fetch('/api/info').then(r=>r.json()).then(j=>{if(!window.isSecureContext&&j.urls.https)$('tip').innerHTML=`想用大麦克风和实时扫卡？<a href="${esc(j.urls.https)}/p${side?'?side='+side:''}">打开安全连接</a>（第一次要点“继续访问”）`});
+let httpsUrl='';
+fetch('/api/info').then(r=>r.json()).then(j=>{httpsUrl=j.urls.https||'';if(!window.isSecureContext&&j.urls.https)$('tip').innerHTML=`想用大麦克风和实时扫卡？<a href="${esc(j.urls.https)}/p${side?'?side='+side:''}">打开安全连接</a>（第一次要点“继续访问”）`});
 if(side){choose(side);const code=q.get('code');if(code)setTimeout(()=>got(code,null),300)}else render();
 }
 </script>
