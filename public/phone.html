@@ -271,9 +271,12 @@ const picOf=c=>c?(SHARED.look(c)?draw(SHARED.look(c)):c.img?`<img src="${esc(c.i
 
 /* ---------- 扫码 ---------- */
 /* 识别：二维码、Micro QR（宝可梦等卡片上只有一个角的小方码）、条形码都认 */
-ZXingWASM.prepareZXingModule({overrides:{locateFile:(p,pre)=>p.endsWith('.wasm')?'/vendor/zxing_reader.wasm':pre+p}});
+/* 读码组件没装好（Mac 上漏了 npm install）时，页面照常能用，只是不能扫码 */
+const ZX=window.ZXingWASM||null;
+if(ZX)ZX.prepareZXingModule({overrides:{locateFile:(p,pre)=>p.endsWith('.wasm')?'/vendor/zxing_reader.wasm':pre+p}});
+else setTimeout(()=>toast('扫码组件没装好：在 Mac 上运行 npm install 再重启。现在可以先打字输卡号'),800);
 const RO={formats:['QRCode','MicroQRCode','rMQRCode','DataMatrix','Aztec','Code128','Code39','EAN-13','EAN-8','UPC-A','UPC-E','ITF'],tryHarder:true,tryRotate:true,tryInvert:false,tryDownscale:true,maxNumberOfSymbols:1};
-const decodeCanvas=async cv=>{try{const x=cv.getContext('2d',{willReadFrequently:true});const r=await ZXingWASM.readBarcodes(x.getImageData(0,0,cv.width,cv.height),RO);return r.length&&r[0].text?r[0].text:null}catch(e){return null}};
+const decodeCanvas=async cv=>{try{const x=cv.getContext('2d',{willReadFrequently:true});if(!ZX)return null;const r=await ZX.readBarcodes(x.getImageData(0,0,cv.width,cv.height),RO);return r.length&&r[0].text?r[0].text:null}catch(e){return null}};
 const cardCode=t=>{const m=String(t).match(/\/c\/([^/?#]+)/);return m?decodeURIComponent(m[1]):String(t).trim()};
 const crop=(src,w,h,size=480)=>{const cv=document.createElement('canvas');cv.width=cv.height=size;const s=Math.min(w,h);cv.getContext('2d').drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,size,size);return cv.toDataURL('image/jpeg',.85)};
 const decodeImage=async img=>{const cv=$('work'),x=cv.getContext('2d',{willReadFrequently:true});

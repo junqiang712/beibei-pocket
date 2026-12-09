@@ -38,6 +38,8 @@ try { cards = JSON.parse(fs.readFileSync(CARDS, 'utf8')); } catch {}
 const saveCards = () => fs.writeFileSync(CARDS, JSON.stringify(cards, null, 1));
 /* 内置卡：public/roster/roster.json 里的角色（拍好的角色图 + 二维码），任何一台电脑都认得 */
 let ROSTER = {};
+{ const miss = ['zxing-wasm', 'three'].filter(m => !fs.existsSync(path.join(here, 'node_modules', m, 'package.json')));
+  if (miss.length) console.log(`\n!! 少了 ${miss.join('、')}：先运行 npm install，再重新 node server.mjs（不然手机扫码会出问题）\n`); }
 try { for (const c of JSON.parse(fs.readFileSync(path.join(here, 'public', 'roster', 'roster.json'), 'utf8'))) ROSTER[c.code] = { ...c, moves: SHARED.cleanMoves(c.moves, c.element) }; } catch (e) { if (e.code !== 'ENOENT') console.log('  public/roster/roster.json 读不出来：', e.message); }
 const findCard = code => cards[code] || ROSTER[code] || null;
 /* 先拍角色图、还没扫码的角色，等扫到二维码再记到卡上 */
