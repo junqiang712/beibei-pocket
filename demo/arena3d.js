@@ -107,6 +107,11 @@ function create(THREE,canvas){
  /* ---------- 小精灵 ---------- */
  const surf=(a,b,c,cy)=>(x,y)=>{const u=1-(x/a)**2-((y-cy)/b)**2;return c*Math.sqrt(Math.max(0,u))};
  const build=(look,img)=>{const g=new THREE.Group(),body=new THREE.Group();g.add(body);
+  if(!look&&/\.png(\?|$)/i.test(img||'')){ /* 设计师画的透明 PNG：做成立着的剪影，脚下一块影子 */
+   const tex=new THREE.TextureLoader().load(img);tex.colorSpace=THREE.SRGBColorSpace;
+   body.add(mesh(new THREE.PlaneGeometry(2.4,2.4),new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.4,side:THREE.DoubleSide}),{p:[0,1.2,0],shadow:false}));
+   body.add(mesh(new THREE.CircleGeometry(.8,32),new THREE.MeshBasicMaterial({color:'#000000',transparent:true,opacity:.22,depthWrite:false}),{p:[0,.02,0],r:[-Math.PI/2,0,0],shadow:false}));
+   g.userData={h:2.4,body};return g}
   if(!look){ /* 没有画像的照片卡：做成一张立起来的圆形卡片 */
    const tex=new THREE.TextureLoader().load(img||'');tex.colorSpace=THREE.SRGBColorSpace;
    body.add(mesh(new THREE.CylinderGeometry(1,1,.12,48),toon('#ffffff'),{r:[Math.PI/2,0,0],p:[0,1.25,0]}));
