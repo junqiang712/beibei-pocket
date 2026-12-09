@@ -49,7 +49,7 @@ const builtinCard = id => { const c = SHARED.byId(id); return c && { builtin: c.
 const cleanCode = c => String(c || '').trim().slice(0, 200);
 
 /* ---------- 游戏状态 ---------- */
-const G = { phase: 'lobby', turn: 'red', hp: { red: MAX, blue: MAX }, card: { red: null, blue: null }, busy: null, winner: null, wins: { red: 0, blue: 0 }, learned: [] };
+const G = { cpu: null, level: 'normal', phase: 'lobby', turn: 'red', hp: { red: MAX, blue: MAX }, card: { red: null, blue: null }, busy: null, winner: null, wins: { red: 0, blue: 0 }, learned: [] };
 /* 拼音：每个字一项，不是汉字的位置是空字符串 */
 const py = t => pinyin(String(t || ''), { type: 'all' }).map(x => (x.isZh ? x.pinyin : ''));
 const withPy = c => c && { ...c, py: py(c.name), moves: c.moves && c.moves.map(m => ({ ...m, py: py(m.name) })) };
@@ -58,7 +58,7 @@ const CATALOG = { elements: Object.fromEntries(Object.entries(SHARED.ELEM).map((
   py: Object.fromEntries([...SHARED.C.map(c => c.name), ...SHARED.DEFS.map(d => d.name)].map(n => [n, py(n)])) };
 const other = s => (s === 'red' ? 'blue' : 'red');
 const SIDES = ['red', 'blue'];
-const pub = () => ({ type: 'state', phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: { red: withPy(G.card.red), blue: withPy(G.card.blue) }, learned: G.learned, busy: G.busy && { side: G.busy.side, text: G.busy.text, stage: G.busy.stage, name: G.busy.spec && G.busy.spec.name, py: G.busy.spec && G.busy.spec.py, el: G.busy.spec && G.busy.spec.element, until: G.busy.until, defText: G.busy.defText }, winner: G.winner, wins: G.wins, claude: !!claude, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
+const pub = () => ({ type: 'state', cpu: G.cpu, level: G.level, phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: { red: withPy(G.card.red), blue: withPy(G.card.blue) }, learned: G.learned, busy: G.busy && { side: G.busy.side, text: G.busy.text, stage: G.busy.stage, name: G.busy.spec && G.busy.spec.name, py: G.busy.spec && G.busy.spec.py, el: G.busy.spec && G.busy.spec.element, until: G.busy.until, defText: G.busy.defText }, winner: G.winner, wins: G.wins, claude: !!claude, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
 
 /* ---------- SSE ---------- */
 let clients = [];
@@ -66,7 +66,7 @@ const hasPhone = side => clients.some(c => c.role === 'phone' && (c.side === sid
 const phonesOnline = () => ({ red: hasPhone('red'), blue: hasPhone('blue') });
 const send = (c, msg) => c.res.write(`data: ${JSON.stringify(msg)}\n\n`);
 const broadcast = msg => { for (const c of clients) send(c, msg); };
-const sync = () => broadcast(pub());
+const sync = () => { broadcast(pub()); cpuTick(); };
 setInterval(() => { for (const c of clients) c.res.write(': ping\n\n'); }, 20000);
 
 const maybeStart = () => {
@@ -76,6 +76,7 @@ const maybeStart = () => {
   }
 };
 const setCard = (side, card) => {
+  if (side === G.cpu) G.cpu = null;  // 有人用手机占了电脑那一边：变回两个人玩
   G.card[side] = card;
   if (G.phase !== 'lobby' && !G.busy) { G.phase = 'lobby'; G.winner = null; }
   maybeStart(); sync();
@@ -221,7 +222,8 @@ const cast = async (side, { text, cat, move, taps }) => {
   const foe = other(side);
   Object.assign(G.busy, { stage: 'defend', spec, base, ap: SHARED.atkPower(+taps), until: Date.now() + DEF_WAIT });
   // 对手没有手机时不用等
-  G.busy.timer = setTimeout(() => settle(id, null, 1), hasPhone(foe) ? DEF_WAIT + 400 : 1200);
+  G.busy.timer = setTimeout(() => settle(id, null, 1), hasPhone(foe) || foe === G.cpu ? DEF_WAIT + 400 : 1200);
+  if (foe === G.cpu) cpuDefend(id);
   sync();
   return { ok: true, name: spec.name };
 };
@@ -265,6 +267,50 @@ const settle = (id, def, dp) => {
   broadcast({ type: 'cast', id, side, spec, ap, dp, r, prev, hp: { ...G.hp }, ko: G.hp[foe] <= 0,
     def: def && { id: def.id, name: def.name, py: py(def.name), el: def.el, kind: def.kind, vis: def.vis }, said: G.busy.defText });
   sync();
+};
+
+/* ---------- 电脑对手：一个人也能玩 ---------- */
+const LEVELS = {
+  easy:   { n: '简单', think: [3000, 4500], defend: .5,  smart: 0,  taps: [3, 9],   big: 0 },
+  normal: { n: '普通', think: [2200, 3500], defend: .8,  smart: .5, taps: [8, 15],  big: .15 },
+  hard:   { n: '厉害', think: [1800, 2800], defend: 1,   smart: 1,  taps: [15, 22], big: .4 },
+};
+const rnd = ([a, b]) => a + Math.random() * (b - a);
+const cpuCard = notName => {
+  const pool = [...Object.values(ROSTER), ...SHARED.C.map(c => builtinCard(c.id))].filter(c => c && c.name !== notName);
+  const c = pool[Math.floor(Math.random() * pool.length)];
+  return { ...c, moves: c.moves && c.moves.length ? c.moves : SHARED.cleanMoves([], c.element), cpu: true };
+};
+let cpuT = null, cpuFor = '';
+const cpuTick = () => {
+  const me = G.cpu, key = G.phase + G.turn + castSeq;
+  if (!me || G.phase !== 'battle' || G.busy || G.turn !== me) { if (cpuT && !(G.busy && G.busy.side === me)) { clearTimeout(cpuT); cpuT = null; cpuFor = ''; } return; }
+  if (cpuFor === key) return;
+  cpuFor = key; clearTimeout(cpuT);
+  const L = LEVELS[G.level];
+  cpuT = setTimeout(() => {
+    cpuT = null;
+    if (G.cpu !== me || G.phase !== 'battle' || G.busy || G.turn !== me) return;
+    const mv = G.card[me].moves, n = mv.length;
+    const move = Math.random() < L.big ? n - 1 - Math.floor(Math.random() * 2) : Math.floor(Math.random() * (n - 1));
+    cast(me, { move, taps: Math.round(rnd(L.taps)) }).catch(() => {});
+  }, rnd(L.think));
+};
+const cpuDefend = id => {
+  const L = LEVELS[G.level];
+  setTimeout(() => {
+    if (!G.busy || G.busy.id !== id || G.busy.stage !== 'defend') return;
+    const me = other(G.busy.side), taps = Math.round(rnd(L.taps)), dp = SHARED.defPower(taps);
+    if (Math.random() >= L.defend) return settle(id, null, 1);  // 没来得及防
+    const opts = SHARED.suggestDefs(G.busy.spec.element, 4);
+    let def = opts[Math.floor(Math.random() * opts.length)];
+    if (Math.random() < L.smart) {  // 聪明一点：试一试哪种防守最划算
+      const { spec, base, ap } = G.busy;
+      const cost = d => { let t = 0; for (let i = 0; i < 6; i++) { const r = SHARED.resolve(spec, base, ap, d, dp); t += r.dmg - (r.heal || 0) - (r.back || 0); } return t; };
+      def = opts.reduce((b, d) => (cost(d) < cost(b) ? d : b));
+    }
+    defend(me, { id: def.id, taps }).catch(() => {});
+  }, rnd([2500, 5000]));
 };
 
 /* ---------- HTTP ---------- */
@@ -391,6 +437,17 @@ const handler = async (req, res) => {
         if (!side) return json(res, 200, { ok: false });
         if (G.busy) { clearTimeout(G.busy.timer); G.busy = null; }
         G.card[side] = null; G.phase = 'lobby'; G.winner = null; sync(); return json(res, 200, { ok: true });
+      }
+      if (p === '/api/cpu') {  // 和电脑打：b.level = easy / normal / hard；b.off = 不打了
+        if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
+        const foe = other(side);
+        if (b.off) { if (G.cpu) { G.card[G.cpu] = null; G.cpu = null; if (G.busy) { clearTimeout(G.busy.timer); G.busy = null; } G.phase = 'lobby'; G.winner = null; } sync(); return json(res, 200, { ok: true }); }
+        if (!G.card[side]) return json(res, 200, { error: '先扫你自己的卡' });
+        if (G.card[foe] && G.cpu !== foe) return json(res, 200, { error: '对手已经扫卡了' });
+        G.level = LEVELS[b.level] ? b.level : 'normal';
+        G.cpu = foe; G.card[foe] = cpuCard(G.card[side].name); G.wins = { red: 0, blue: 0 };
+        if (G.phase !== 'lobby' && !G.busy) G.phase = 'lobby';
+        maybeStart(); sync(); return json(res, 200, { ok: true, card: G.card[foe] });
       }
       if (p === '/api/end') {  // 提前结束这一局：不算输赢
         if (G.phase !== 'battle') return json(res, 200, { ok: false });

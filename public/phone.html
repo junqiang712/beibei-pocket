@@ -94,6 +94,7 @@ video,.shot{width:100%;border-radius:20px;background:#000;display:block;aspect-r
 .wait{text-align:center;font-size:40px;padding:40px 0 20px}
 .msg{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:14px 16px;border-radius:18px;background:var(--ink);color:#fff;font-size:24px;text-align:center;z-index:9}
 .ctl{margin-top:14px}.ctlrow{display:flex;gap:10px}.ctlrow .btn{flex:1;min-height:46px;font-size:19px}.ctlrow+.ctlrow{margin-top:10px}
+.cpu{margin-bottom:12px}.cpuT{font:700 20px var(--ui);text-align:center;margin:0 0 10px}
 .tip{font:600 14px var(--ui);color:var(--muted);text-align:center}
 .tip a{color:var(--sc)}
 .file{position:relative;overflow:hidden}
@@ -200,7 +201,9 @@ details form{margin-top:10px}
 
   <!-- 等待 -->
   <section id="vWait" hidden><p class="wait" id="waitT"></p>
-    <div class="card"><button class="btn ghost small" id="rebind">换个角色</button><button class="btn ghost small" id="change">换卡</button></div></section>
+    <div class="card cpu" id="cpuBox" hidden><p class="cpuT">没有对手？和电脑打</p>
+      <div class="ctlrow" id="cpuLv"><button class="btn small" type="button" data-lv="easy" style="background:#3fae49">简单</button><button class="btn small" type="button" data-lv="normal" style="background:#f0a020">普通</button><button class="btn small" type="button" data-lv="hard" style="background:#e0483c">厉害</button></div></div>
+    <div class="card"><button class="btn ghost small" id="cpuOff" hidden>不和电脑打了</button><button class="btn ghost small" id="rebind">换个角色</button><button class="btn ghost small" id="change">换卡</button></div></section>
 
   <!-- 出招 -->
   <section id="vCast" class="card" hidden>
@@ -408,11 +411,13 @@ document.querySelectorAll('[data-side]').forEach(b=>b.addEventListener('click',(
 const leave=async()=>{if(both()){await post('/api/leave',{},'red');await post('/api/leave',{},'blue');slot='red'}else await post('/api/leave',{});stopLive()};
 $('change').addEventListener('click',leave);$('change2').addEventListener('click',leave);
 $('again').addEventListener('click',()=>post('/api/again',{}));
+$('cpuLv').addEventListener('click',async e=>{const b=e.target.closest('[data-lv]');if(!b)return;const r=await post('/api/cpu',{level:b.dataset.lv});if(r&&r.error)toast(r.error);else if(r&&r.card)toast(`电脑派出了 ${r.card.name}！`)});
+$('cpuOff').addEventListener('click',()=>post('/api/cpu',{off:1}));
 
 /* ---------- 画面 ---------- */
 let lastTurn=null,wasDef='';
 const setTop=(s,txt)=>{document.documentElement.style.setProperty('--sc',SC[s]||'#5b6378');$('sideT').textContent=txt};
-const wait=(card,t,extra)=>{$('mePic').innerHTML=picOf(card);show(card?'vMe':null,'vWait');$('waitT').textContent=t;$('rebind').hidden=$('change').hidden=!extra;if(extra)$('rebind').hidden=!(card&&card.code)};
+const wait=(card,t,extra)=>{$('cpuBox').hidden=$('cpuOff').hidden=true;$('mePic').innerHTML=picOf(card);show(card?'vMe':null,'vWait');$('waitT').textContent=t;$('rebind').hidden=$('change').hidden=!extra;if(extra)$('rebind').hidden=!(card&&card.code)};
 const renderDraft=()=>{$('draftBox').hidden=!draft;$('heroBtn').hidden=!!draft;if(!draft)return;const c=draft.card,k=c.name+c.moves.length;
  if($('draftBox').dataset.k!==k){$('draftBox').dataset.k=k;$('draftPic').innerHTML=picOf(c);$('draftName').innerHTML=rb(c.name,c.py||pyOf(c.name));$('draftMoves').innerHTML=moveBtns(c,1)}
  $('scanT').textContent=`扫${c.name}的二维码`};
@@ -427,7 +432,7 @@ const render0=()=>{if(!side){show('vSide');setTop(null,'大招工坊');return}if
  if(G.phase==='lobby'){
   if(B){setTop(slot,'一部手机 · 扫'+AB[slot]+'卡');renderSlots();$('scanT').textContent=`扫 ${AB[slot]} 的卡`;renderDraft();show('vSlots','vScan');if(!stream)$('liveBtn').hidden=!canLive;return}
   setTop(side,SN[side]);if(!me||draft){$('scanT').textContent='扫卡片';renderDraft();show('vScan');if(!stream)$('liveBtn').hidden=!canLive;return}
-  stopLive();wait(me,G.card[other(side)]?'马上开始':'等对手扫卡',true);return}
+  stopLive();wait(me,G.card[other(side)]?'马上开始':'等对手扫卡',true);$('cpuBox').hidden=!!G.card[other(side)];$('cpuOff').hidden=!G.cpu;return}
  stopLive();
  if(G.phase==='over'){const w=G.winner;setTop(B?w:side,B?'一部手机':SN[side]);$('mePic').innerHTML=picOf(G.card[B&&w?w:side==='both'?'red':side]);show('vMe','vOver');$('overT').textContent=!w?'这一局提前结束':B?`${SN[w]}赢了！`:w===side?'你赢了！':'下次加油！';return}
  /* 对战 */
@@ -436,7 +441,7 @@ const render0=()=>{if(!side){show('vSide');setTop(null,'大招工坊');return}if
    const hasMv=!!(c.moves&&c.moves.length);$('els').hidden=hasMv;$('moves').hidden=!hasMv;if(hasMv){const mk=c.name+c.moves.map(m=>m.name).join();if($('moves').dataset.k!==mk){$('moves').dataset.k=mk;$('moves').innerHTML=moveBtns(c)}}
    const k=c.name+t;if($('ask').dataset.k!==k){$('ask').dataset.k=k;$('ask').innerHTML=rb(c.name+'要怎么做？',[...(c.py||[]),'yào','zěn','me','zuò',''])}
    if(lastTurn!==t+G.hp.red+G.hp.blue){navigator.vibrate&&navigator.vibrate([100,60,100]);$('heard').textContent=''}lastTurn=t+G.hp.red+G.hp.blue}
-  else{setTop(side,SN[side]);wait(G.card[side],'等一等')}return}
+  else{setTop(side,SN[side]);wait(G.card[side],G.cpu===G.turn?'电脑在想招……':'等一等')}return}
  const ds=other(b.side);
  if(b.stage==='defend'&&(B||side===ds)){const c=G.card[ds],a=G.card[b.side];setTop(ds,(B?AB[ds]+' · ':'')+SN[ds]+' 防守');show('vDef');
   const k=b.side+b.name+b.until;if(wasDef!==k){wasDef=k;$('heard2').textContent='';renderDefs(b.el);navigator.vibrate&&navigator.vibrate([200,80,200]);
