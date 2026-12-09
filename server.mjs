@@ -58,7 +58,7 @@ const CATALOG = { elements: Object.fromEntries(Object.entries(SHARED.ELEM).map((
   py: Object.fromEntries([...SHARED.C.map(c => c.name), ...SHARED.DEFS.map(d => d.name)].map(n => [n, py(n)])) };
 const other = s => (s === 'red' ? 'blue' : 'red');
 const SIDES = ['red', 'blue'];
-const pub = () => ({ type: 'state', camp: campPub(), cpu: G.cpu, level: G.level, phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: { red: withPy(G.card.red), blue: withPy(G.card.blue) }, learned: G.learned, busy: G.busy && { side: G.busy.side, text: G.busy.text, stage: G.busy.stage, name: G.busy.spec && G.busy.spec.name, py: G.busy.spec && G.busy.spec.py, el: G.busy.spec && G.busy.spec.element, until: G.busy.until, defText: G.busy.defText }, winner: G.winner, wins: G.wins, claude: !!claude, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
+const pub = () => ({ type: 'state', camp: campPub(), cpu: G.cpu, level: G.level, phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: { red: withPy(G.card.red), blue: withPy(G.card.blue) }, learned: G.learned, busy: G.busy && { side: G.busy.side, text: G.busy.text, stage: G.busy.stage, name: G.busy.spec && G.busy.spec.name, py: G.busy.spec && G.busy.spec.py, el: G.busy.spec && G.busy.spec.element, until: G.busy.until, defText: G.busy.defText }, winner: G.winner, wins: G.wins, claude: !!claude || arkOn, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
 
 /* ---------- SSE ---------- */
 let clients = [];
@@ -139,7 +139,37 @@ if (process.env.USE_CLAUDE !== '0') {
     claude = new Anthropic({ maxRetries: 1, timeout: 20000 });
   } catch (e) { claude = null; }
 }
+/* ---------- BytePlus 方舟（ModelArk）：没有 Claude 时用它设计招式、看照片 ---------- */
+const ARK = process.env.ARK_API_KEY ? {
+  key: process.env.ARK_API_KEY,
+  model: process.env.ARK_MODEL || 'dola-seed-2-1-turbo-260628',
+  base: (process.env.ARK_BASE || 'https://ark.ap-southeast.bytepluses.com/api/v3').replace(/\/$/, ''),
+} : null;
+let arkOn = !!ARK;
+const arkAsk = async (text, b64) => {
+  const content = [];
+  if (b64) content.push({ type: 'input_image', image_url: `data:image/jpeg;base64,${b64}` });
+  content.push({ type: 'input_text', text });
+  const r = await fetch(`${ARK.base}/responses`, {
+    method: 'POST', signal: AbortSignal.timeout(60000),
+    headers: { authorization: `Bearer ${ARK.key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: ARK.model, input: [{ role: 'user', content }] }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const msg = (j.error && (j.error.message || j.error.code)) || `HTTP ${r.status}`;
+    if (r.status === 401 || r.status === 403) { arkOn = false; console.log('· 方舟的 ARK_API_KEY 不能用（' + msg + '），这次先不用方舟。'); }
+    throw new Error('方舟：' + msg);
+  }
+  const out = (j.output || []).flatMap(o => o.content || []).filter(c => c.type === 'output_text').map(c => c.text).join('') || j.output_text || '';
+  if (!out) throw new Error('方舟没有返回文字');
+  return out;
+};
+const arkJSON = async (text, b64) => { const m = (await arkAsk(text, b64)).match(/\{[\s\S]*\}/); return m ? JSON.parse(m[0]) : null; };
+const useArk = () => arkOn && (!claude || process.env.AI === 'ark');
+
 const design = async (heroName, text) => {
+  if (useArk()) { try { return SHARED.clean(await arkJSON(SHARED.designPrompt(heroName, text)), text); } catch (e) { console.log('· ' + e.message + '，用关键词代替'); return SHARED.clean(null, text); } }
   if (!claude) return SHARED.clean(null, text);
   try {
     const r = await claude.beta.messages.create({
@@ -159,6 +189,7 @@ const design = async (heroName, text) => {
     if (e instanceof A.AuthenticationError || e instanceof A.PermissionDeniedError || !(e instanceof A.APIError)) {
       console.log('· 没有可用的 Claude 登录，改用关键词设计技能。运行 ant auth login 或设置 ANTHROPIC_API_KEY 后重启即可。');
       claude = null;
+      if (useArk()) return design(heroName, text);  // 当场换方舟
     } else console.log('· Claude 这次没设计出来，用关键词代替：', e.message || e);
     return SHARED.clean(null, text);
   }
@@ -166,6 +197,7 @@ const design = async (heroName, text) => {
 
 /* 孩子画的画 → AI 挑零件和颜色 → 和内置小精灵同一画风的新角色。没有 Claude 时随机拼一只。 */
 const imagine = async b64 => {
+  if (useArk()) { try { return SHARED.mkHero(await arkJSON(SHARED.heroPrompt, b64)); } catch (e) { console.log('· ' + e.message + '，随机拼一只'); return SHARED.mkHero(null); } }
   if (!claude) return SHARED.mkHero(null);
   try {
     const r = await claude.beta.messages.create({
@@ -185,7 +217,7 @@ const imagine = async b64 => {
     return SHARED.mkHero(m ? JSON.parse(m[0]) : null);
   } catch (e) {
     const A = (await import('@anthropic-ai/sdk')).default;
-    if (e instanceof A.AuthenticationError || e instanceof A.PermissionDeniedError || !(e instanceof A.APIError)) claude = null;
+    if (e instanceof A.AuthenticationError || e instanceof A.PermissionDeniedError || !(e instanceof A.APIError)) { claude = null; if (useArk()) return imagine(b64); }
     console.log('· Claude 这次没看懂照片，随机拼一只：', e.message || e);
     return SHARED.mkHero(null);
   }
@@ -229,6 +261,7 @@ const cast = async (side, { text, cat, move, taps }) => {
   return { ok: true, name: spec.name };
 };
 const chooseDef = async (heroName, atkName, text) => {
+  if (useArk()) { try { const o = await arkAsk(SHARED.defPrompt(heroName, atkName, text)); const m = o.match(/"id"\s*:\s*"([a-z]+)"/); return (m && SHARED.defById(m[1])) || SHARED.defLocal(text); } catch (e) { return SHARED.defLocal(text); } }
   if (!claude) return SHARED.defLocal(text);
   try {
     const r = await claude.beta.messages.create({
@@ -429,7 +462,7 @@ const handler = async (req, res) => {
         req.on('close', () => { clients = clients.filter(x => x !== c); sync(); });
         return;
       }
-      if (p === '/api/info') return json(res, 200, { urls: urls(), phone: { red: phoneUrl('red'), blue: phoneUrl('blue') }, claude: !!claude, tts: ttsOn, cat: SHARED.CAT.length });
+      if (p === '/api/info') return json(res, 200, { urls: urls(), phone: { red: phoneUrl('red'), blue: phoneUrl('blue') }, claude: !!claude || arkOn, tts: ttsOn, cat: SHARED.CAT.length });
       if (p === '/api/tts') {
         const text = String(u.searchParams.get('t') || '').trim().slice(0, 150), speed = Math.min(1.5, Math.max(.6, +u.searchParams.get('r') || 1));
         if (!ttsOn || !text) return json(res, 503, { error: '没有豆包语音' });
@@ -612,6 +645,6 @@ http.createServer(handler).listen(PORT, '0.0.0.0', () => {
   手机地址：          ${urls().http}/p${httpsOn ? `\n  实时扫卡/喊招：    ${urls().https}/p  （第一次要在手机上点“继续访问”）` : ''}
   贴纸打印：          http://localhost:${PORT}/print.html
   解说语音：          ${DOUBAO ? DOUBAO.name + '（' + DOUBAO.voice + '）' : 'Mac 系统语音（要用豆包：设置 DOUBAO_APPID 和 DOUBAO_TOKEN；海外用 BytePlus：设置 BYTEPLUS_APPID 和 BYTEPLUS_TOKEN，再重启）'}
-  技能设计：          ${claude ? 'Claude（' + MODEL + '）' : '关键词（要用 Claude：先 ant auth login 或设置 ANTHROPIC_API_KEY，再重启）'}
+  技能设计：          ${claude && !(ARK && process.env.AI === 'ark') ? 'Claude（' + MODEL + '）' + (ARK ? '，Claude 用不了时用方舟' : '') : ARK ? '方舟（' + ARK.model + '）' : '关键词（要用 Claude：先 ant auth login 或设置 ANTHROPIC_API_KEY；或用方舟：设置 ARK_API_KEY，再重启）'}
 `);
 });

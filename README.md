@@ -182,6 +182,32 @@ ant auth login   # 或者设置 ANTHROPIC_API_KEY
 
 然后重新 `npm start`。默认用 `claude-opus-5-5`（effort 设为 low，出招等待更短），可用环境变量 `CLAUDE_MODEL` 换模型，`USE_CLAUDE=0` 关闭。请求开了服务器端拒答兜底（`fallbacks: "default"`），被拒或出错时自动退回关键词设计。
 
+## 用 BytePlus 方舟（ModelArk）代替 Claude（可选）
+
+拍照变角色、设计喊出来的大招、理解孩子说的防守，默认用 Claude。没有 Claude，或者想用方舟时：
+
+1. 在 BytePlus 控制台 → ModelArk 开通模型，拿一个 API Key（`ark-` 开头）。
+2. 先试试 key 能不能用（第二行会再测看图）：
+
+```bash
+export ARK_API_KEY=你的key
+```
+
+```bash
+node tools/ark-test.mjs
+```
+
+```bash
+node tools/ark-test.mjs 一张角色照片.jpg
+```
+
+3. 能用就照常启动 `node server.mjs`，终端会显示「技能设计：方舟（模型名）」。
+
+- 有 Claude 时优先用 Claude；Claude 登录不了时自动换方舟。想一直用方舟：再加 `export AI=ark`。
+- 默认模型 `dola-seed-2-1-turbo-260628`、东南亚节点；要换用 `ARK_MODEL`、`ARK_BASE`。
+- 方舟出错时那一次改用关键词 / 随机拼角色，游戏不会卡住；key 不对会在终端提示，这次启动就不再用方舟。
+- key 只放在自己电脑上，不要写进代码，也不要发到聊天里。
+
 ## 文件
 
 - `server.mjs`：服务器（对战状态、卡片登记、手机和大屏实时同步）
