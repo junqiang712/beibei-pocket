@@ -130,7 +130,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .act:focus-visible,.pk:focus-visible,.drawb:focus-within,.again button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .act i{font:700 clamp(12px,1vw,20px)/1.2 var(--ui);font-style:normal;color:#5b6378}
 .act b{font-weight:400;font-size:clamp(28px,3vw,62px);line-height:1}
-.acts.def{grid-template-columns:auto repeat(2,auto)}.act.d b{font-size:clamp(24px,2.2vw,46px);white-space:nowrap}
+.acts.def{grid-template-columns:auto repeat(2,auto)}.acts.mv{grid-template-columns:auto repeat(4,auto)}.act.d b{font-size:clamp(24px,2.2vw,46px);white-space:nowrap}
 .pan .picks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6vw;width:100%}
 .pk{border:3px solid transparent;border-radius:16px;background:#f4f6fb;padding:2px;cursor:pointer;aspect-ratio:1}
 .pk svg{width:100%;height:100%;display:block}
@@ -162,8 +162,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
   <div class="ov" id="lobby" hidden>
     <div class="lobby">
-      <div class="pan" style="--sc:var(--red)"><h2>红方</h2><div class="cardv" id="cRed"></div><p class="st" id="sRed">选一只，或者拍你的画</p><div class="picks" id="pRed" data-side="red"></div></div>
-      <div class="pan" style="--sc:var(--blue)"><h2>蓝方</h2><div class="cardv" id="cBlue"></div><p class="st" id="sBlue">选一只，或者拍你的画</p><div class="picks" id="pBlue" data-side="blue"></div></div>
+      <div class="pan" style="--sc:var(--red)"><h2>红方</h2><div class="cardv" id="cRed"></div><p class="st" id="sRed">选一只，或者拍角色图</p><div class="picks" id="pRed" data-side="red"></div></div>
+      <div class="pan" style="--sc:var(--blue)"><h2>蓝方</h2><div class="cardv" id="cBlue"></div><p class="st" id="sBlue">选一只，或者拍角色图</p><div class="picks" id="pBlue" data-side="blue"></div></div>
     </div>
   </div>
   <div class="ov" id="over" hidden><div class="win"><h1 id="winT"></h1><div class="tiles" id="winTiles"></div><div class="again"><button id="again">再来一局</button><button class="g" id="swap">换小精灵</button></div></div></div>
@@ -530,7 +530,7 @@ const sync=()=>handle({type:'state',phase:GS.phase,turn:GS.turn,hp:{...GS.hp},ma
 const learn=n=>{for(const ch of String(n))if(/\p{Script=Han}/u.test(ch)&&!GS.learned.some(x=>x.ch===ch))GS.learned.push({ch,py:PY(ch)[0]})};
 let startT=null;
 const maybeStart=()=>{clearTimeout(startT);if(GS.phase!=='lobby'||!GS.card.red||!GS.card.blue)return;
- startT=setTimeout(()=>{if(GS.phase!=='lobby'||!GS.card.red||!GS.card.blue)return;Object.assign(GS,{phase:'battle',turn:'red',hp:{red:MAX,blue:MAX},winner:null,busy:null,learned:[]});handle({type:'start'});sync()},1200)};
+ startT=setTimeout(()=>{if(GS.phase!=='lobby'||!GS.card.red||!GS.card.blue)return;Object.assign(GS,{phase:'battle',turn:'red',hp:{red:MAX,blue:MAX},winner:null,busy:null,learned:[]});handle({type:'start'});actsFor('atk');sync()},1200)};
 const setCard=(side,c)=>{GS.card[side]=c;maybeStart();sync()};
 let seq=0;
 /* 出招后先轮到对手防守：点一个防守办法，或者说出来；20 秒没防就直接打中 */
@@ -543,6 +543,7 @@ const settle=(id,def)=>{const b=GS.busy;if(!b||b.id!==id||b.stage==='play')retur
  if(r.back)GS.hp[side]=Math.max(1,GS.hp[side]-r.back);
  learn(b.spec.name);if(def)learn(def.name);b.stage='play';actsFor('atk');sync();
  handle({type:'cast',id,side,spec:b.spec,ap:1,dp:1,r,prev,hp:{...GS.hp},ko:GS.hp[foe]<=0,def:def&&{id:def.id,name:def.name,py:PY(def.name),el:def.el,kind:def.kind,vis:def.vis}})};
+const castMove=i=>{if(GS.phase!=='battle'||GS.busy)return;const side=GS.turn,m=GS.card[side].moves[i];if(!m)return;const id=++seq;GS.busy={id,side,text:m.name,stage:'design'};fire(id,side,{...m,said:m.name})};
 const castLocal=e=>{if(GS.phase!=='battle'||GS.busy)return;const side=GS.turn;
  const ids=SHARED.CAT.map((c,i)=>c[0]===e?i:-1).filter(i=>i>=0);const spec=SHARED.catSpec(SHARED.CAT[ids[Math.floor(Math.random()*ids.length)]]);
  const id=++seq;GS.busy={id,side,text:spec.name,stage:'design'};fire(id,side,spec)};
@@ -557,15 +558,17 @@ const castText=async t=>{t=String(t).trim().slice(0,30);if(!t||GS.phase!=='battl
  if(sample){try{const r=await sample(SHARED.designPrompt(GS.card[side].name,t),{modelTier:'quick'});const m=String(r.text||'').match(/\{[\s\S]*\}/);if(m)spec=SHARED.clean(JSON.parse(m[0]),t)}catch(e){}}
  fire(id,side,spec||SHARED.clean(null,t))};
 const done=id=>{if(!GS.busy||GS.busy.id!==id)return;const side=GS.busy.side;GS.busy=null;
- if(GS.hp[other(side)]<=0){GS.phase='over';GS.winner=side;GS.wins[side]++}else GS.turn=other(side);sync()};
+ if(GS.hp[other(side)]<=0){GS.phase='over';GS.winner=side;GS.wins[side]++}else GS.turn=other(side);actsFor('atk');sync()};
 
 /* 出招按钮：六个元素字 */
 const MIC='<button class="mic" id="mic" type="button" aria-label="说出来"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21h-3a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.08A7 7 0 0 0 19 11z"/></svg></button>';
 const actsFor=mode=>{const b=GS.busy;$('acts').classList.toggle('def',mode==='def');$('sayI').placeholder=mode==='def'?'说出你的防守':'说出你的大招';
  $('acts').innerHTML=MIC+(mode==='def'?b.defs.map(d=>`<button class="act d" type="button" data-d="${d.id}" style="--c:${ELEM[d.el].c[0]}" aria-label="${d.name}"><i>${PY(d.name).join(' ')}</i><b>${d.name}</b></button>`).join('')
-  :Object.entries(ELEM).map(([k,v])=>`<button class="act" type="button" data-e="${k}" style="--c:${v.c[0]}" aria-label="${v.n}"><i>${PY(v.n)[0]||''}</i><b>${v.n}</b></button>`).join(''))};
+  :(GS.card[GS.turn]&&GS.card[GS.turn].moves?GS.card[GS.turn].moves.map((m,i)=>`<button class="act d" type="button" data-m="${i}" style="--c:${ELEM[m.element].c[0]}" aria-label="${m.name}"><i>${PY(m.name).join(' ')}</i><b>${m.name}</b></button>`).join('')
+  :Object.entries(ELEM).map(([k,v])=>`<button class="act" type="button" data-e="${k}" style="--c:${v.c[0]}" aria-label="${v.n}"><i>${PY(v.n)[0]||''}</i><b>${v.n}</b></button>`).join('')));
+ $('acts').classList.toggle('mv',mode!=='def'&&!!(GS.card[GS.turn]&&GS.card[GS.turn].moves))};
 actsFor('atk');
-$('acts').addEventListener('click',e=>{const b=e.target.closest('.act');if(!b)return;audio();sayOff();if(b.dataset.e)castLocal(b.dataset.e);else if(b.dataset.d&&GS.busy&&GS.busy.stage==='defend')settle(GS.busy.id,SHARED.defById(b.dataset.d))});
+$('acts').addEventListener('click',e=>{const b=e.target.closest('.act');if(!b)return;audio();sayOff();if(b.dataset.e)castLocal(b.dataset.e);else if(b.dataset.m)castMove(+b.dataset.m);else if(b.dataset.d&&GS.busy&&GS.busy.stage==='defend')settle(GS.busy.id,SHARED.defById(b.dataset.d))});
 /* 话筒：点一下开始听，再点一下出招。没有听写时，改成打字 */
 let dict=null,live=false,heard='',part='';
 (async()=>{try{dict=window.claude&&await window.claude.use('dictation')}catch(e){dict=null}
@@ -584,7 +587,7 @@ $('say').addEventListener('submit',e=>{e.preventDefault();const t=$('sayI').valu
 /* 大厅：点选小精灵，或者上传一张画 */
 const magic={red:false,blue:false};
 const pickHtml=side=>C.map(c=>`<button class="pk" type="button" data-id="${c.id}" aria-label="${c.name}" aria-pressed="${!!(GS.card[side]&&GS.card[side].builtin===c.id)}">${draw(c)}</button>`).join('')+
- `<label class="drawb">拍我的画<input type="file" accept="image/*" aria-label="上传一张画"></label>`;
+ `<label class="drawb">拍角色图<input type="file" accept="image/*" aria-label="上传角色图"></label>`;
 const renderPicks=()=>{for(const side of ['red','blue']){const k=SIDE[side].k;$('p'+k).innerHTML=pickHtml(side)}};
 renderPicks();
 let sample=null;
@@ -592,9 +595,9 @@ let sample=null;
 const shrink=f=>new Promise((ok,bad)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),cv=document.createElement('canvas');cv.width=Math.round(i.width*k);cv.height=Math.round(i.height*k);
  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(i,0,0,cv.width,cv.height);URL.revokeObjectURL(i.src);
  cv.toBlob(b=>ok({blob:b,url:cv.toDataURL('image/jpeg',.8)}),'image/jpeg',.85)};i.onerror=bad;i.src=URL.createObjectURL(f)});
-const imagine=async blob=>{if(!sample)return{look:SHARED.mkLook(null),ai:false};
- try{const r=await sample(SHARED.drawPrompt,{images:[blob],modelTier:'default'});const m=String(r.text||'').match(/\{[\s\S]*\}/);
-  return{look:SHARED.mkLook(m?JSON.parse(m[0]):null),ai:!!m}}catch(e){return{look:SHARED.mkLook(null),ai:false,err:e&&e.code}}};
+const imagine=async blob=>{if(!sample)return{...SHARED.mkHero(null),ai:false};
+ try{const r=await sample(SHARED.heroPrompt,{images:[blob],modelTier:'default'});const m=String(r.text||'').match(/\{[\s\S]*\}/);
+  return{...SHARED.mkHero(m?JSON.parse(m[0]):null),ai:!!m}}catch(e){return{...SHARED.mkHero(null),ai:false,err:e&&e.code}}};
 for(const side of ['red','blue']){const k=SIDE[side].k,box=$('p'+k);
  box.addEventListener('click',e=>{const b=e.target.closest('.pk');if(!b||magic[side])return;audio();const c=SHARED.byId(b.dataset.id);
   $('s'+k).textContent='';setCard(side,{builtin:c.id,name:c.name,element:TYPE2EL[c.type]});renderPicks()});
@@ -604,10 +607,10 @@ for(const side of ['red','blue']){const k=SIDE[side].k,box=$('p'+k);
   $('c'+k).innerHTML=`<div class="magic">变变变……</div><img class="orig" src="${pic.url}" alt="你的画">`;$('s'+k).textContent='';
   const r=await imagine(pic.blob);magic[side]=false;
   $('s'+k).textContent=r.ai?`${r.look.name}出来啦！`:'这里连不上 AI，先随机变一只';
-  setCard(side,{name:r.look.name,element:r.look.element,look:r.look,drawing:pic.url});renderPicks();
+  setCard(side,{name:r.look.name,element:r.look.element,look:r.look,moves:r.moves,drawing:pic.url});renderPicks();
   if(started)speak([`${r.look.name}出来啦！`])})}
 $('again').addEventListener('click',()=>{if(GS.busy)return;GS.phase='lobby';sync();maybeStart()});
-$('swap').addEventListener('click',()=>{if(GS.busy)return;GS.phase='lobby';GS.card={red:null,blue:null};for(const k of ['Red','Blue'])$('s'+k).textContent='选一只，或者拍你的画';renderPicks();sync()});
+$('swap').addEventListener('click',()=>{if(GS.busy)return;GS.phase='lobby';GS.card={red:null,blue:null};for(const k of ['Red','Blue'])$('s'+k).textContent='选一只，或者拍角色图';renderPicks();sync()});
 
 const pump=async()=>{if(playing||!queue.length)return;await play(queue.shift());pump()};
 const handle=m=>{

@@ -132,6 +132,34 @@ creativity：1到10，想象力评分，要鼓励小朋友，通常给6以上，
 shout：温柔活泼的小姐姐解说，用简单的字，不超过10个字
 comment：温柔地夸奖小朋友的想象力，不超过14个字`;
 
+/* ---------- 拍角色图 → 角色 + 8 招 ---------- */
+const MOVES=8;
+const heroPrompt=drawPrompt.replace('这是一个小朋友画的画（可能是手绘的怪兽、动物或任何东西）。请把它变成儿童对战游戏里的一只可爱小精灵。',
+ '这是一张照片，上面是一个角色（可能是卡片上印的角色、玩具，或者小朋友画的画）。请把它变成儿童对战游戏里的一只可爱小精灵，并想象它会的全部招式。')+`
+moves：这个角色的 8 个招式，数组，正好 8 个对象。仔细看它的样子、颜色、身上的东西和性格，想象它会怎么打架：
+  有远处发射的、近身的、从天上掉下来的、从地下冒出来的、连发的、一大群的，第 8 招是它最厉害的大绝招。
+  大部分用它自己的属性，可以有一两招别的属性。8 个名字不能重复，也不要都是「大X」。
+  每个对象的字段：
+  name：招式名，2到4个汉字，只用小学一年级就会的简单字（比如 大 小 天 上 下 山 石 风 火 水 土 雷 电 花 鸟 飞 来 了 星 光 牙 尾 头），最好和它身上的特征有关
+  element：wind fire water earth thunder electric 选一个
+  shape：从 beam flame comet orbs meteor bolt chain jet wave tornado blades slash pillar quake boulder vines rain holy explosion swarm vortex 中选，8 招尽量用不同的
+  shape2：再选一个组合起来更华丽，不需要就填 none
+  particle：从 dot star heart petal shard bubble spark rock 中选一个
+  colors：3 个 #rrggbb，从主色到高光
+  size：1到3；count：1到3
+  creativity：5到9，大绝招给10
+  shout：温柔活泼的小姐姐解说，不超过10个字`;
+/* 本地凑 8 招：没有 Claude 时用，按属性从经典招式里挑 */
+const movesLocal=el=>{el=ELEM[el]?el:'fire';const mine=CAT.filter(c=>c[0]===el),rest=CAT.filter(c=>c[0]!==el).sort(()=>Math.random()-.5);
+ const out=[...mine,...rest].slice(0,MOVES).map(catSpec);out[MOVES-1]={...out[MOVES-1],creativity:10,size:3};return out};
+const cleanMoves=(arr,el)=>{const out=[],seen=new Set();for(const o of Array.isArray(arr)?arr:[]){if(!o||typeof o!=='object')continue;
+  const nm=typeof o.name==='string'?o.name.replace(/[^\p{Script=Han}]/gu,'').slice(0,5):'';if(nm.length<2||seen.has(nm))continue;seen.add(nm);
+  const m=clean({...o,name:nm},nm);delete m.said;delete m.comment;out.push(m);if(out.length>=MOVES)break}
+ for(const m of movesLocal(el)){if(out.length>=MOVES)break;if(!seen.has(m.name)){seen.add(m.name);out.push(m)}}
+ return out};
+/* 照片看完以后的结果：角色样子 + 8 招 */
+const mkHero=o=>{const look=mkLook(o);return{look,moves:cleanMoves(o&&o.moves,look.element)}};
+
 /* ---------- 防守：几十种防守招式 ----------
    kind：block 挡住一部分 / dodge 有机会全闪开 / reflect 挡一部分还弹回去 / heal 挡一部分再回血 / counter 挡一部分再打回去
    vis：大屏上的样子。b 挡掉的比例，c 闪开的机会，r 弹回的比例，h 回多少血，k 打回去多少
@@ -215,6 +243,6 @@ const outcomeText=r=>({dodge:'闪开了！',miss:'没闪开！',reflect:'弹回�
 const atkPower=taps=>Math.round((.6+Math.min(1,(taps||0)/22))*100)/100;
 const defPower=taps=>Math.round((.6+Math.min(1,(taps||0)/22)*.8)*100)/100;
 
-const api={DEFS,defById,atkBase,COUNTER,suggestDefs,defLocal,defPrompt,resolve,outcomeText,atkPower,defPower,C,byId,draw,mkLook,look,drawPrompt,EARS,EXTRA,MARK,SHAPES,PARTS,ELEM,SHOUT,CAT,catSpec,local,clean,designPrompt};
+const api={MOVES,heroPrompt,movesLocal,cleanMoves,mkHero,DEFS,defById,atkBase,COUNTER,suggestDefs,defLocal,defPrompt,resolve,outcomeText,atkPower,defPower,C,byId,draw,mkLook,look,drawPrompt,EARS,EXTRA,MARK,SHAPES,PARTS,ELEM,SHOUT,CAT,catSpec,local,clean,designPrompt};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.SHARED=api;
 })(this);

@@ -36,6 +36,12 @@ const IP = process.env.HOST_IP || lanIp();
 let cards = {};
 try { cards = JSON.parse(fs.readFileSync(CARDS, 'utf8')); } catch {}
 const saveCards = () => fs.writeFileSync(CARDS, JSON.stringify(cards, null, 1));
+/* 内置卡：public/roster/roster.json 里的角色（拍好的角色图 + 二维码），任何一台电脑都认得 */
+let ROSTER = {};
+try { for (const c of JSON.parse(fs.readFileSync(path.join(here, 'public', 'roster', 'roster.json'), 'utf8'))) ROSTER[c.code] = c; } catch {}
+const findCard = code => cards[code] || ROSTER[code] || null;
+/* 先拍角色图、还没扫码的角色，等扫到二维码再记到卡上 */
+const drafts = new Map();
 const TYPE2EL = { fire: 'fire', water: 'water', grass: 'wind' };
 const builtinCard = id => { const c = SHARED.byId(id); return c && { builtin: c.id, name: c.name, element: TYPE2EL[c.type] }; };
 const cleanCode = c => String(c || '').trim().slice(0, 200);
@@ -44,7 +50,7 @@ const cleanCode = c => String(c || '').trim().slice(0, 200);
 const G = { phase: 'lobby', turn: 'red', hp: { red: MAX, blue: MAX }, card: { red: null, blue: null }, busy: null, winner: null, wins: { red: 0, blue: 0 }, learned: [] };
 /* 拼音：每个字一项，不是汉字的位置是空字符串 */
 const py = t => pinyin(String(t || ''), { type: 'all' }).map(x => (x.isZh ? x.pinyin : ''));
-const withPy = c => c && { ...c, py: py(c.name) };
+const withPy = c => c && { ...c, py: py(c.name), moves: c.moves && c.moves.map(m => ({ ...m, py: py(m.name) })) };
 const learn = name => { for (const ch of String(name)) if (/\p{Script=Han}/u.test(ch) && !G.learned.some(x => x.ch === ch)) G.learned.push({ ch, py: py(ch)[0] }); };
 const CATALOG = { elements: Object.fromEntries(Object.entries(SHARED.ELEM).map(([k, v]) => [k, { n: v.n, py: py(v.n)[0], c: v.c }])), skills: SHARED.CAT.map((c, i) => ({ i, el: c[0], name: c[1], py: py(c[1]) })), creatures: SHARED.C.map(c => ({ id: c.id, name: c.name, py: py(c.name) })),
   py: Object.fromEntries([...SHARED.C.map(c => c.name), ...SHARED.DEFS.map(d => d.name)].map(n => [n, py(n)])) };
@@ -149,28 +155,28 @@ const design = async (heroName, text) => {
 
 /* 孩子画的画 → AI 挑零件和颜色 → 和内置小精灵同一画风的新角色。没有 Claude 时随机拼一只。 */
 const imagine = async b64 => {
-  if (!claude) return SHARED.mkLook(null);
+  if (!claude) return SHARED.mkHero(null);
   try {
     const r = await claude.beta.messages.create({
       model: MODEL,
-      max_tokens: 4000,
+      max_tokens: 8000,
       output_config: { effort: 'low' },
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       messages: [{ role: 'user', content: [
         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
-        { type: 'text', text: SHARED.drawPrompt },
+        { type: 'text', text: SHARED.heroPrompt },
       ] }],
     });
-    if (r.stop_reason === 'refusal') return SHARED.mkLook(null);
+    if (r.stop_reason === 'refusal') return SHARED.mkHero(null);
     const out = r.content.filter(b => b.type === 'text').map(b => b.text).join('');
     const m = out.match(/\{[\s\S]*\}/);
-    return SHARED.mkLook(m ? JSON.parse(m[0]) : null);
+    return SHARED.mkHero(m ? JSON.parse(m[0]) : null);
   } catch (e) {
     const A = (await import('@anthropic-ai/sdk')).default;
     if (e instanceof A.AuthenticationError || e instanceof A.PermissionDeniedError || !(e instanceof A.APIError)) claude = null;
-    console.log('· Claude 这次没看懂画，随机拼一只：', e.message || e);
-    return SHARED.mkLook(null);
+    console.log('· Claude 这次没看懂照片，随机拼一只：', e.message || e);
+    return SHARED.mkHero(null);
   }
 };
 
@@ -186,18 +192,19 @@ const finishCast = id => {
 };
 /* 出招分三步：设计招式 → 等对手防守（对手手机上说或点一种防守，再点点点）→ 结算并让大屏播放 */
 const DEF_WAIT = 25000;
-const cast = async (side, { text, cat, taps }) => {
+const cast = async (side, { text, cat, move, taps }) => {
   if (G.phase !== 'battle') return { error: '还没开始对战哦，两边都选好卡就开始啦' };
   if (G.busy) return { error: '大招正在放，等一下下' };
   if (G.turn !== side) return { error: '还没轮到你哦' };
   text = String(text || '').trim().slice(0, 40);
   const catalog = Number.isInteger(cat) && SHARED.CAT[cat];
-  if (!text && !catalog) return { error: '说一个大招吧' };
+  const mv = Number.isInteger(move) && G.card[side] && G.card[side].moves && G.card[side].moves[move];
+  if (!text && !catalog && !mv) return { error: '说一个大招吧' };
   const id = ++castSeq;
-  G.busy = { id, side, stage: 'design', text: catalog ? catalog[1] : text };
+  G.busy = { id, side, stage: 'design', text: mv ? mv.name : catalog ? catalog[1] : text };
   sync();
   const hero = G.card[side];
-  const spec = catalog ? SHARED.catSpec(catalog) : await design(hero.name, text);
+  const spec = mv ? { ...mv, said: mv.name } : catalog ? SHARED.catSpec(catalog) : await design(hero.name, text);
   if (!G.busy || G.busy.id !== id) return { error: '这一招被取消了' };
   spec.py = py(spec.name);
   const base = Math.round(SHARED.atkBase(spec.creativity));
@@ -314,13 +321,17 @@ const handler = async (req, res) => {
         if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
         const code = cleanCode(b.code);
         if (!code) return json(res, 400, { error: '没有读到卡片' });
-        if (!cards[code]) return json(res, 200, { unknown: true, code });
-        setCard(side, cards[code]); return json(res, 200, { ok: true, card: cards[code] });
+        const found = findCard(code);
+        if (!found) return json(res, 200, { unknown: true, code });
+        if (b.peek) return json(res, 200, { ok: true, card: found });
+        setCard(side, found); return json(res, 200, { ok: true, card: found });
       }
       if (p === '/api/register') {
         if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
         const code = cleanCode(b.code);
         if (!code) return json(res, 400, { error: '没有卡片编号' });
+        const dr = b.draft && drafts.get(String(b.draft));
+        if (dr) { cards[code] = { ...dr, code }; drafts.delete(String(b.draft)); saveCards(); setCard(side, cards[code]); return json(res, 200, { ok: true, card: cards[code] }); }
         const bc = builtinCard(b.builtin);
         if (bc) { cards[code] = { code, ...bc }; saveCards(); setCard(side, cards[code]); return json(res, 200, { ok: true, card: cards[code] }); }
         const name = String(b.name || '').trim().slice(0, 8) || '神秘小精灵';
@@ -338,11 +349,14 @@ const handler = async (req, res) => {
         if (!m) return json(res, 400, { error: '没有拍到画' });
         const fn = Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '.jpg';
         fs.writeFileSync(path.join(IMG, fn), Buffer.from(m[1], 'base64'));
-        const look = await imagine(m[1]);
+        const { look, moves } = await imagine(m[1]);
         const code = cleanCode(b.code);
-        const card = { code: code || undefined, name: look.name, element: look.element, look, drawing: '/img/' + fn };
-        if (code) { cards[code] = card; saveCards(); }  // 刚扫的新卡：把画出来的小精灵记在这张卡上
-        setCard(side, card); return json(res, 200, { ok: true, card });
+        const card = { code: code || undefined, name: look.name, element: look.element, look, moves, drawing: '/img/' + fn };
+        if (code) { cards[code] = card; saveCards(); }  // 刚扫的新卡：把拍出来的角色记在这张卡上
+        let draft;
+        if (!code && b.draft) { draft = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); drafts.set(draft, card); }  // 先拍角色图：等扫二维码
+        if (!draft) setCard(side, card);
+        return json(res, 200, { ok: true, card: withPy(card), draft });
       }
       if (p === '/api/pick') {
         if (!side) return json(res, 400, { error: '先选红方还是蓝方' });

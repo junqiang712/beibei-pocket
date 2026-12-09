@@ -63,6 +63,13 @@ video,.shot{width:100%;border-radius:20px;background:#000;display:block;aspect-r
 .els{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .el{border:3px solid var(--c);border-radius:18px;background:#fff;font-size:44px;padding:4px 8px 8px;line-height:1}
 .el[aria-pressed=true]{background:var(--c);box-shadow:0 0 0 4px var(--sun)}
+.mv8{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.mv{border:3px solid color-mix(in srgb,var(--c) 70%,#000);border-radius:18px;background:color-mix(in srgb,var(--c) 18%,#fff);padding:4px 2px 8px;font:inherit;font-size:min(7.4vw,30px);line-height:1.1;color:inherit;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.mv:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.mv8.small{grid-column:1/-1;gap:6px;margin:0}.mv8.small .mv{display:block;text-align:center;font-size:24px;box-shadow:none;border-width:2px;padding:2px}
+.draft{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;text-align:left;background:#f6f7fb;border-radius:20px;padding:10px;margin-bottom:12px}
+.draft .pic{width:96px;height:96px}.draft .pic svg,.draft .pic img{width:100%;height:100%;object-fit:contain}.draft .pic .orig{display:none}
+.draft .dn{font-size:40px;margin:0}.draft .dh{grid-column:1/-1;margin:4px 0 0;font-size:24px;text-align:center}.draft .btn{grid-column:1/-1}
 .big6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
 .sep{border:0;border-top:2px dashed #e1e4ec;margin:6px 0}
 .type{margin-top:10px}
@@ -150,10 +157,13 @@ details form{margin-top:10px}
   <!-- 扫卡 -->
   <section id="vScan" class="card" hidden>
     <h1 id="scanT">扫卡片</h1>
+    <div class="draft" id="draftBox" hidden><div class="pic" id="draftPic"></div><p class="dn" id="draftName"></p><div class="mv8 small" id="draftMoves"></div>
+      <p class="dh">现在扫它的二维码</p><button class="btn ghost small" id="draftX" type="button">不要这个角色</button></div>
     <div class="scanbox" id="liveBox" hidden><video id="vid" playsinline muted></video></div>
     <button class="btn" id="liveBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M3 12h18"/></svg>扫一扫</button>
     <label class="btn file" id="shotBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍卡片<input type="file" accept="image/*" capture="environment" id="shot"></label>
     <details><summary>手动输入卡号</summary><form class="row" id="codeF" style="margin-top:10px"><input id="codeI" placeholder="卡号" autocomplete="off" aria-label="卡号"><button class="btn small">好</button></form></details>
+    <label class="btn file draw" id="heroBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>新角色：先拍角色图<input type="file" accept="image/*" capture="environment" id="heroShot"></label>
     <button class="btn ghost small" id="modeBtn"></button>
   </section>
 
@@ -161,7 +171,7 @@ details form{margin-top:10px}
   <section id="vReg" class="card" hidden>
     <h1>这张卡是谁？</h1>
     <div class="grid" id="regPicks"></div>
-    <label class="btn file draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg>拍我的画，变出小精灵<input type="file" accept="image/*" capture="environment" id="drawReg"></label>
+    <label class="btn file draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg>拍角色图，变出角色和 8 招<input type="file" accept="image/*" capture="environment" id="drawReg"></label>
     <details><summary>自己做一个（拍角色照片、起名字）</summary>
       <div class="card" style="margin-top:12px">
         <img class="shot" id="regImg" alt="卡片照片">
@@ -182,7 +192,7 @@ details form{margin-top:10px}
   <!-- 画变小精灵 -->
   <section id="vMagic" class="card" hidden>
     <img class="shot magic" id="magicImg" alt="你的画">
-    <h1>变变变……</h1>
+    <h1>变变变……</h1><p class="wait" style="font-size:22px">在想它会哪些招式</p>
   </section>
 
   <!-- 等待 -->
@@ -195,6 +205,7 @@ details form{margin-top:10px}
     <button class="mic" id="mic" data-for="atk" aria-label="按住说出大招" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21h-3a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.08A7 7 0 0 0 19 11z"/></svg></button>
     <p class="heard" id="heard"></p>
     <div class="big6" id="els"></div>
+    <div class="mv8" id="moves" hidden></div>
     <details class="type"><summary>打字</summary><form class="row" id="castF"><input id="castI" maxlength="40" autocomplete="off" placeholder="点键盘上的 🎤 说话" aria-label="大招"><button class="btn small">发</button></form></details>
   </section>
 
@@ -241,6 +252,7 @@ const SC={red:'#ef4b3f',blue:'#2f7de1'},SN={red:'红方',blue:'蓝方'},AB={red:
 const other=s=>s==='red'?'blue':'red';
 const q=new URLSearchParams(location.search);
 let side=q.get('side')||localStorage.getItem('dzgf.side');if(!SC[side]&&side!=='both')side=null;
+let draft=null;
 let G=null,pending=null,regPhoto=null,regEl='fire',busy=false,slot='red';
 const esc=s=>String(s).replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'}[c]));
 const rb=(t,py)=>`<span class="word">${[...String(t)].map((ch,i)=>`<span class="tz">${py&&py.length?`<i>${esc(py[i]||' ')}</i>`:''}<b>${esc(ch)}</b></span>`).join('')}</span>`;
@@ -269,10 +281,16 @@ $('shot').addEventListener('change',async e=>{const f=e.target.files[0];e.target
  try{const img=await loadFile(f);const t=decodeImage(img);if(!t){toast('没认出来，再拍近一点、亮一点试试');return}got(cardCode(t),crop(img,img.width,img.height))}catch(err){toast('照片打不开，再拍一次吧')}});
 /* 拍孩子的画 → 服务器让 AI 变成小精灵，记在这张卡上 */
 let magic=false;
-const drawIt=async(f,code)=>{if(!f||magic)return;magic=true;const img=await loadFile(f);const w=img.width,h=img.height,k=Math.min(1,900/Math.max(w,h));
+const drawIt=async(f,code,asDraft)=>{if(!f||magic)return;magic=true;const img=await loadFile(f);const w=img.width,h=img.height,k=Math.min(1,900/Math.max(w,h));
  const cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);const data=cv.toDataURL('image/jpeg',.85);
- $('magicImg').src=data;show('vMagic');const r=await post('/api/draw',{img:data,code});magic=false;
- if(r.error){toast(r.error);render();return}pending=null;toast(`${r.card.name} 出来啦！`,2400);navigator.vibrate&&navigator.vibrate([60,40,60,40,160]);nextSlot();render()};
+ $('magicImg').src=data;show('vMagic');const r=await post('/api/draw',{img:data,code,draft:asDraft?1:0});magic=false;
+ if(r.error){toast(r.error);render();return}pending=null;navigator.vibrate&&navigator.vibrate([60,40,60,40,160]);
+ if(r.draft){draft={id:r.draft,card:r.card};toast(`${r.card.name} 出来啦！现在扫它的二维码`,3000);render();return}
+ toast(`${r.card.name} 出来啦！`,2400);nextSlot();render()};
+const moveBtns=(c,small)=>(c.moves||[]).map((m,i)=>small?`<span class="mv" style="--c:${(ELEM[m.element]||ELEM.fire).c[0]}">${rb(m.name,m.py||pyOf(m.name))}</span>`:`<button class="mv" type="button" data-i="${i}" style="--c:${(ELEM[m.element]||ELEM.fire).c[0]}" aria-label="${esc(m.name)}">${rb(m.name,m.py||pyOf(m.name))}</button>`).join('');
+$('heroShot').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';drawIt(f,null,true)});
+$('draftX').addEventListener('click',()=>{draft=null;render()});
+$('moves').addEventListener('click',e=>{const b=e.target.closest('.mv');if(b)startTap('atk',{move:+b.dataset.i})});
 $('drawReg').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';drawIt(f,pending)});
 $('reshot').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const img=await loadFile(f);regPhoto=crop(img,img.width,img.height);$('regImg').src=regPhoto;$('regImg').hidden=false});
 $('codeF').addEventListener('submit',e=>{e.preventDefault();const v=$('codeI').value.trim();if(v){$('codeI').value='';got(v,null)}});
@@ -288,7 +306,11 @@ $('liveBtn').addEventListener('click',async()=>{try{stream=await navigator.media
 
 /* 一部手机时：扫完一张自动换到下一个空卡位 */
 const nextSlot=()=>{if(both()&&G&&G.card[slot]&&!G.card[other(slot)])slot=other(slot)};
-const got=async(code,photo)=>{const r=await post('/api/scan',{code});if(r.error){toast(r.error);return}
+const got=async(code,photo)=>{
+ if(draft){const pk=await post('/api/scan',{code,peek:1});if(pk.error){toast(pk.error);return}
+  if(pk.card&&!confirm(`这张卡已经是「${pk.card.name}」了，换成「${draft.card.name}」吗？`))return;
+  const r=await post('/api/register',{code,draft:draft.id});if(r.error){toast(r.error);return}draft=null;toast(`这张卡是 ${r.card.name}！`,1800);nextSlot();render();return}
+ const r=await post('/api/scan',{code});if(r.error){toast(r.error);return}
  if(r.unknown){openReg(code,photo);toast('这是一张新卡片！选一个角色',2200);return}
  toast(`${both()?AB[slot]+'：':''}${r.card.name}`,1800);setTimeout(()=>{nextSlot();render()},300)};
 
@@ -366,6 +388,9 @@ $('again').addEventListener('click',()=>post('/api/again',{}));
 let lastTurn=null,wasDef='';
 const setTop=(s,txt)=>{document.documentElement.style.setProperty('--sc',SC[s]||'#5b6378');$('sideT').textContent=txt};
 const wait=(card,t,extra)=>{$('mePic').innerHTML=picOf(card);show(card?'vMe':null,'vWait');$('waitT').textContent=t;$('rebind').hidden=$('change').hidden=!extra;if(extra)$('rebind').hidden=!(card&&card.code)};
+const renderDraft=()=>{$('draftBox').hidden=!draft;$('heroBtn').hidden=!!draft;if(!draft)return;const c=draft.card,k=c.name+c.moves.length;
+ if($('draftBox').dataset.k!==k){$('draftBox').dataset.k=k;$('draftPic').innerHTML=picOf(c);$('draftName').innerHTML=rb(c.name,c.py||pyOf(c.name));$('draftMoves').innerHTML=moveBtns(c,1)}
+ $('scanT').textContent=`扫${c.name}的二维码`};
 const render=()=>{if(!side){show('vSide');setTop(null,'大招工坊');return}if(magic){show('vMagic');return}if(tapping)return;
  if(!G)return;
  const B=both(),act=actSide(),me=G.card[act];
@@ -374,14 +399,15 @@ const render=()=>{if(!side){show('vSide');setTop(null,'大招工坊');return}if(
  if(pending){setTop(act,(B?AB[act]+' · ':'')+SN[act]);show(...(B?['vSlots']:[]),'vReg');return}
  /* 大厅 */
  if(G.phase==='lobby'){
-  if(B){setTop(slot,'一部手机 · 扫'+AB[slot]+'卡');renderSlots();$('scanT').textContent=`扫 ${AB[slot]} 的卡`;show('vSlots','vScan');if(!stream)$('liveBtn').hidden=!canLive;return}
-  setTop(side,SN[side]);if(!me){$('scanT').textContent='扫卡片';show('vScan');if(!stream)$('liveBtn').hidden=!canLive;return}
+  if(B){setTop(slot,'一部手机 · 扫'+AB[slot]+'卡');renderSlots();$('scanT').textContent=`扫 ${AB[slot]} 的卡`;renderDraft();show('vSlots','vScan');if(!stream)$('liveBtn').hidden=!canLive;return}
+  setTop(side,SN[side]);if(!me||draft){$('scanT').textContent='扫卡片';renderDraft();show('vScan');if(!stream)$('liveBtn').hidden=!canLive;return}
   stopLive();wait(me,G.card[other(side)]?'马上开始':'等对手扫卡',true);return}
  stopLive();
  if(G.phase==='over'){const w=G.winner;setTop(B?w:side,B?'一部手机':SN[side]);$('mePic').innerHTML=picOf(G.card[B?w:side]);show('vMe','vOver');$('overT').textContent=B?`${SN[w]}赢了！`:G.winner===side?'你赢了！':'下次加油！';return}
  /* 对战 */
  const b=G.busy;
  if(!b){if(B||G.turn===side){const t=G.turn,c=G.card[t];setTop(t,(B?AB[t]+' · ':'')+SN[t]);show('vCast');
+   const hasMv=!!(c.moves&&c.moves.length);$('els').hidden=hasMv;$('moves').hidden=!hasMv;if(hasMv){const mk=c.name+c.moves.map(m=>m.name).join();if($('moves').dataset.k!==mk){$('moves').dataset.k=mk;$('moves').innerHTML=moveBtns(c)}}
    const k=c.name+t;if($('ask').dataset.k!==k){$('ask').dataset.k=k;$('ask').innerHTML=rb(c.name+'要怎么做？',[...(c.py||[]),'yào','zěn','me','zuò',''])}
    if(lastTurn!==t+G.hp.red+G.hp.blue){navigator.vibrate&&navigator.vibrate([100,60,100]);$('heard').textContent=''}lastTurn=t+G.hp.red+G.hp.blue}
   else{setTop(side,SN[side]);wait(G.card[side],'等一等')}return}
