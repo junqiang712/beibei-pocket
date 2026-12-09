@@ -83,17 +83,25 @@ const setCard = (side, card) => {
 
 /* ---------- 豆包语音：有钥匙就用豆包念，念过的句子存成 mp3，以后不再花钱 ---------- */
 const TTS_DIR = path.join(DATA, 'tts');
-const DOUBAO = process.env.DOUBAO_APPID && process.env.DOUBAO_TOKEN ? {
-  appid: process.env.DOUBAO_APPID, token: process.env.DOUBAO_TOKEN,
-  voice: process.env.DOUBAO_VOICE || 'zh_female_cancan_mars_bigtts',
-  cluster: process.env.DOUBAO_CLUSTER || 'volcano_tts',
+/* 国内用火山引擎（DOUBAO_*），海外用 BytePlus（BYTEPLUS_*）：同一套接口，只是服务器不同 */
+const ENV = process.env, BP = !!(ENV.BYTEPLUS_APPID && ENV.BYTEPLUS_TOKEN);
+const DOUBAO = BP ? {
+  name: 'BytePlus', host: ENV.BYTEPLUS_HOST || 'openspeech.byteoversea.com',
+  appid: ENV.BYTEPLUS_APPID, token: ENV.BYTEPLUS_TOKEN,
+  voice: ENV.BYTEPLUS_VOICE || 'zh_female_cancan_mars_bigtts',
+  cluster: ENV.BYTEPLUS_CLUSTER || 'volcano_tts',
+} : ENV.DOUBAO_APPID && ENV.DOUBAO_TOKEN ? {
+  name: '豆包', host: ENV.DOUBAO_HOST || 'openspeech.bytedance.com',
+  appid: ENV.DOUBAO_APPID, token: ENV.DOUBAO_TOKEN,
+  voice: ENV.DOUBAO_VOICE || 'zh_female_cancan_mars_bigtts',
+  cluster: ENV.DOUBAO_CLUSTER || 'volcano_tts',
 } : null;
 let ttsOn = !!DOUBAO, ttsFails = 0;
 if (DOUBAO) fs.mkdirSync(TTS_DIR, { recursive: true });
 const ttsBusy = new Map();
 const ttsFile = (text, speed) => path.join(TTS_DIR, crypto.createHash('sha1').update(`${DOUBAO.voice}|${speed}|${text}`).digest('hex') + '.mp3');
 const doubao = async (text, speed) => {
-  const r = await fetch('https://openspeech.bytedance.com/api/v1/tts', {
+  const r = await fetch(`https://${DOUBAO.host}/api/v1/tts`, {
     method: 'POST', signal: AbortSignal.timeout(15000),
     headers: { 'content-type': 'application/json', authorization: `Bearer;${DOUBAO.token}` },
     body: JSON.stringify({
@@ -114,7 +122,7 @@ const tts = (text, speed) => {
   const job = doubao(text, speed).then(buf => { fs.writeFileSync(f, buf); ttsFails = 0; return f; })
     .catch(e => {
       ttsFails++; console.log('  ' + e.message);
-      if (ttsFails >= 5) { ttsOn = false; console.log('  豆包语音连续失败，这次先用 Mac 系统语音。检查 DOUBAO_APPID / DOUBAO_TOKEN / DOUBAO_VOICE 后重启。'); }
+      if (ttsFails >= 5) { ttsOn = false; console.log(`  ${DOUBAO.name}语音连续失败，这次先用 Mac 系统语音。检查 ${DOUBAO.name === 'BytePlus' ? 'BYTEPLUS' : 'DOUBAO'}_APPID / _TOKEN / _VOICE 后重启。`); }
       throw e;
     }).finally(() => ttsBusy.delete(f));
   ttsBusy.set(f, job);
@@ -421,7 +429,7 @@ http.createServer(handler).listen(PORT, '0.0.0.0', () => {
   手机加入：          用手机扫大屏上的二维码（手机和 Mac 要连同一个 Wi-Fi）
   手机地址：          ${urls().http}/p${httpsOn ? `\n  实时扫卡/喊招：    ${urls().https}/p  （第一次要在手机上点“继续访问”）` : ''}
   贴纸打印：          http://localhost:${PORT}/print.html
-  解说语音：          ${DOUBAO ? '豆包（' + DOUBAO.voice + '）' : 'Mac 系统语音（要用豆包：设置 DOUBAO_APPID 和 DOUBAO_TOKEN，再重启）'}
+  解说语音：          ${DOUBAO ? DOUBAO.name + '（' + DOUBAO.voice + '）' : 'Mac 系统语音（要用豆包：设置 DOUBAO_APPID 和 DOUBAO_TOKEN；海外用 BytePlus：设置 BYTEPLUS_APPID 和 BYTEPLUS_TOKEN，再重启）'}
   技能设计：          ${claude ? 'Claude（' + MODEL + '）' : '关键词（要用 Claude：先 ant auth login 或设置 ANTHROPIC_API_KEY，再重启）'}
 `);
 });

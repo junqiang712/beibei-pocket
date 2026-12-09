@@ -137,6 +137,24 @@ npm start
 - 豆包连不上、钥匙不对或音色没开通时，那一句自动改用系统语音；连续失败 5 次，这次启动就全部改用系统语音，终端会写出原因。
 - 不设置 `DOUBAO_VOICE` 时默认用 `zh_female_cancan_mars_bigtts`；你的账号没开通这个音色就会失败，所以最好设成自己开通的音色。
 
+### 海外账号：用 BytePlus
+
+BytePlus 是火山引擎的海外版，接口一样。在 BytePlus Voice 控制台拿到 AppID、Access Token，开通一个中文音色，然后改用这几个变量（设置了 BYTEPLUS 就优先用它）：
+
+```bash
+export BYTEPLUS_APPID=你的AppID
+```
+
+```bash
+export BYTEPLUS_TOKEN=你的AccessToken
+```
+
+```bash
+export BYTEPLUS_VOICE=你开通的中文音色ID
+```
+
+启动时终端会显示「解说语音：BytePlus（音色）」。如果控制台里写的 cluster 不是 `volcano_tts`，再加一行 `export BYTEPLUS_CLUSTER=控制台上的值`。
+
 ## 让 Claude 现场设计技能（可选）
 
 不登录也能玩：会用关键词把「火焰龙卷风」这类话变成特效。想让 Claude 设计技能名、颜色、招式组合和解说词：
