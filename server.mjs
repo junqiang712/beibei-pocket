@@ -38,7 +38,7 @@ try { cards = JSON.parse(fs.readFileSync(CARDS, 'utf8')); } catch {}
 const saveCards = () => fs.writeFileSync(CARDS, JSON.stringify(cards, null, 1));
 /* 内置卡：public/roster/roster.json 里的角色（拍好的角色图 + 二维码），任何一台电脑都认得 */
 let ROSTER = {};
-try { for (const c of JSON.parse(fs.readFileSync(path.join(here, 'public', 'roster', 'roster.json'), 'utf8'))) ROSTER[c.code] = c; } catch {}
+try { for (const c of JSON.parse(fs.readFileSync(path.join(here, 'public', 'roster', 'roster.json'), 'utf8'))) ROSTER[c.code] = { ...c, moves: SHARED.cleanMoves(c.moves, c.element) }; } catch (e) { if (e.code !== 'ENOENT') console.log('  public/roster/roster.json 读不出来：', e.message); }
 const findCard = code => cards[code] || ROSTER[code] || null;
 /* 先拍角色图、还没扫码的角色，等扫到二维码再记到卡上 */
 const drafts = new Map();
@@ -258,7 +258,7 @@ const settle = (id, def, dp) => {
 };
 
 /* ---------- HTTP ---------- */
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
 const file = (res, p, long) => fs.readFile(p, (err, buf) => {
   if (err) { res.writeHead(404); return res.end('not found'); }
@@ -310,7 +310,8 @@ const handler = async (req, res) => {
       if (p.startsWith('/fonts/files/')) return file(res, path.join(here, 'node_modules', 'lxgw-wenkai-screen-webfont', 'files', path.basename(p)), true);
       if (p.startsWith('/vendor/three/')) return file(res, path.join(here, 'node_modules', 'three', 'build', path.basename(p)));
       if (p === '/vendor/pinyin.js') return file(res, path.join(here, 'node_modules', 'pinyin-pro', 'dist', 'index.js'));
-      if (p === '/vendor/zxing.js') return file(res, path.join(here, 'node_modules', '@zxing', 'library', 'umd', 'index.min.js'));
+      if (p === '/vendor/zxing-wasm.js') return file(res, path.join(here, 'node_modules', 'zxing-wasm', 'dist', 'iife', 'reader', 'index.js'), true);
+      if (p === '/vendor/zxing_reader.wasm') return file(res, path.join(here, 'node_modules', 'zxing-wasm', 'dist', 'reader', 'zxing_reader.wasm'), true);
       const f = path.join(here, 'public', path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
       if (f.startsWith(path.join(here, 'public'))) return file(res, f);
     }

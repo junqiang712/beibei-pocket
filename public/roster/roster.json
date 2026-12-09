@@ -1,1 +1,19 @@
-[]
+[
+ {
+  "code": "79188422",
+  "card": "2-1-028 EN",
+  "name": "小水鸭",
+  "element": "water",
+  "look": {"id":"custom","name":"小水鸭","element":"water","body":"#f6f8fb","belly":"#ffffff","dark":"#2a8c9c","shape":[30,32],"ears":"none","extras":["wings","beak"],"extra":"wings","mark":"none","ring":1,"eyes":[47,64,73,64,6],"desc":"爱玩水的小鸭子"},
+  "moves": [
+   {"name":"小水枪","element":"water","shape":"jet","shape2":"none","particle":"bubble","colors":["#0a8fd8","#5fd8f0","#e8fbff"],"size":1,"count":1,"creativity":6,"shout":"小水枪，射！"},
+   {"name":"鸭鸭冲","element":"water","shape":"slash","shape2":"none","particle":"bubble","colors":["#0aa5b8","#5fe3e6","#e8ffff"],"size":2,"count":1,"creativity":6,"shout":"冲呀冲！"},
+   {"name":"水泡泡","element":"water","shape":"swarm","shape2":"none","particle":"bubble","colors":["#2a7de1","#8fd0ff","#ffffff"],"size":1,"count":3,"creativity":6,"shout":"好多泡泡！"},
+   {"name":"大风拍拍","element":"wind","shape":"tornado","shape2":"none","particle":"petal","colors":["#00c9a7","#b8ffe9","#ffffff"],"size":2,"count":2,"creativity":7,"shout":"拍出大风！"},
+   {"name":"下大雨","element":"water","shape":"rain","shape2":"none","particle":"bubble","colors":["#1f6fd1","#7fc4ff","#e0f4ff"],"size":2,"count":3,"creativity":7,"shout":"下雨啦！"},
+   {"name":"水柱冲天","element":"water","shape":"pillar","shape2":"none","particle":"shard","colors":["#0a8fd8","#62e0ff","#ffffff"],"size":2,"count":2,"creativity":8,"shout":"水柱冲上天！"},
+   {"name":"大水球","element":"water","shape":"comet","shape2":"none","particle":"bubble","colors":["#0066ff","#00d0ff","#e0fbff"],"size":3,"count":1,"creativity":8,"shout":"大水球来了！"},
+   {"name":"大海来了","element":"water","shape":"wave","shape2":"vortex","particle":"bubble","colors":["#0050c8","#19c3ff","#ffffff"],"size":3,"count":3,"creativity":10,"shout":"大海来了！"}
+  ]
+ }
+]

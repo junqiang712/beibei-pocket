@@ -46,16 +46,17 @@ F.custom=c=>{const b=c.body,d=c.dark,l=c.belly;let back='',front='';
   horns:`<path d="M44 46Q30 34 34 16Q42 30 52 42z" fill="#ffe7a3" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>`,
   cat:`<path d="M28 56L30 30L50 44z" fill="${d}"/>`}[c.ears];
  if(ear)back+=ear+mir(ear);
- const ex=c.extra;
- if(ex==='wings'){const w=`<path d="M30 66Q4 44 6 70Q8 88 30 82z" fill="${l}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>`;back+=w+mir(w)}
- if(ex==='tail')back+=`<path d="M86 92Q116 96 112 64Q106 84 86 82z" fill="${d}"/>`;
- if(ex==='spikes'){let t='';for(const a of [-60,-30,0,30,60])t+=`<path d="M52 44L60 24L68 44z" transform="rotate(${a} 60 72)"/>`;back+=`<g fill="${d}">${t}</g>`}
- if(ex==='fins'){const f=`<path d="M28 80L8 92L30 92z" fill="${d}"/>`;back+=f+mir(f)}
- if(ex==='shell')back+=`<ellipse cx="60" cy="68" rx="${c.shape[0]+10}" ry="${c.shape[1]+8}" fill="${d}"/>`;
- if(ex==='leaf')front+=`<path d="M60 44Q70 26 88 28Q76 46 60 44z" fill="#3fae49" stroke="#1f6e2a" stroke-width="2"/>`;
- if(ex==='flame')front+=`<path d="M60 18C72 30 78 38 72 50C68 42 64 44 64 50C58 40 50 42 52 50C42 40 48 28 60 18z" fill="#ffc93f" stroke="#d2611a" stroke-width="2"/>`;
- if(ex==='antenna'){const a=`<path d="M52 44Q48 28 40 22" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="40" cy="22" r="5" fill="${l}" stroke="${d}" stroke-width="2"/>`;front+=a+mir(a)}
- if(ex==='crown')front+=`<path d="M46 46L44 30L53 38L60 26L67 38L76 30L74 46z" fill="#ffd23f" stroke="#c48a00" stroke-width="2" stroke-linejoin="round"/>`;
+ const exs=c.extras||[c.extra],has=k=>exs.includes(k);
+ if(has('wings')){const w=`<path d="M30 66Q4 44 6 70Q8 88 30 82z" fill="${l}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>`;back+=w+mir(w)}
+ if(has('tail'))back+=`<path d="M86 92Q116 96 112 64Q106 84 86 82z" fill="${d}"/>`;
+ if(has('spikes')){let t='';for(const a of [-60,-30,0,30,60])t+=`<path d="M52 44L60 24L68 44z" transform="rotate(${a} 60 72)"/>`;back+=`<g fill="${d}">${t}</g>`}
+ if(has('fins')){const f=`<path d="M28 80L8 92L30 92z" fill="${d}"/>`;back+=f+mir(f)}
+ if(has('shell'))back+=`<ellipse cx="60" cy="68" rx="${c.shape[0]+10}" ry="${c.shape[1]+8}" fill="${d}"/>`;
+ if(has('leaf'))front+=`<path d="M60 44Q70 26 88 28Q76 46 60 44z" fill="#3fae49" stroke="#1f6e2a" stroke-width="2"/>`;
+ if(has('flame'))front+=`<path d="M60 18C72 30 78 38 72 50C68 42 64 44 64 50C58 40 50 42 52 50C42 40 48 28 60 18z" fill="#ffc93f" stroke="#d2611a" stroke-width="2"/>`;
+ if(has('antenna')){const a=`<path d="M52 44Q48 28 40 22" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="40" cy="22" r="5" fill="${l}" stroke="${d}" stroke-width="2"/>`;front+=a+mir(a)}
+ if(has('crown'))front+=`<path d="M46 46L44 30L53 38L60 26L67 38L76 30L74 46z" fill="#ffd23f" stroke="#c48a00" stroke-width="2" stroke-linejoin="round"/>`;
+ if(has('beak'))front+=`<path d="M51 77Q60 71 69 77Q60 86 51 77z" fill="#ffc93f" stroke="#c48a00" stroke-width="2" stroke-linejoin="round"/>`;
  const m=c.mark,ry=c.shape[1];
  if(m==='belly')front+=`<ellipse cx="60" cy="${72+ry*.38}" rx="${c.shape[0]*.58}" ry="${ry*.46}" fill="${l}"/>`;
  if(m==='spots')front+=`<g fill="${d}" opacity=".55"><circle cx="36" cy="80" r="5"/><circle cx="86" cy="76" r="6"/><circle cx="78" cy="92" r="3.5"/><circle cx="44" cy="94" r="3"/></g>`;

@@ -111,7 +111,7 @@ function create(THREE,canvas){
    const tex=new THREE.TextureLoader().load(img||'');tex.colorSpace=THREE.SRGBColorSpace;
    body.add(mesh(new THREE.CylinderGeometry(1,1,.12,48),toon('#ffffff'),{r:[Math.PI/2,0,0],p:[0,1.25,0]}));
    body.add(mesh(new THREE.CircleGeometry(.9,48),new THREE.MeshBasicMaterial({map:tex}),{p:[0,1.25,.07]}));g.userData={h:2.4,body};return g}
-  const L=look,o=L.id==='custom'?{ears:L.ears,extras:[L.extra],mark:L.mark}:(B3[L.id]||{});
+  const L=look,o=L.id==='custom'?{ears:L.ears,extras:L.extras||[L.extra],mark:L.mark}:(B3[L.id]||{});
   const [rx,ry]=L.shape||[34,32],a=rx/34,b=ry/32,c=(a+b)/2*.95,cy=b+.28;const z=surf(a,b,c,cy);
   const bodyC=L.body,dark=L.dark,belly=L.belly,ex=o.extras||[];
   const main=mesh(SPH,toon(bodyC),{p:[0,cy,0],s:[a,b,c]});body.add(main);
@@ -160,7 +160,7 @@ function create(THREE,canvas){
    if(e==='shell'){add(mesh(SPH,toon(dark),{p:[0,cy+.05,-.32*c],s:[a*1.12,b*1.02,c*.85]}));for(const [x,y] of [[0,.5],[-.5,.05],[.5,.05],[0,-.35]])add(mesh(SPH,toon('#9fe3dc'),{p:[x*a,cy+y*b,-.32*c-c*.78],s:[.18,.18,.05],shadow:false}))}
    if(e==='claws')for(const s of [-1,1]){const cl=new THREE.Group();cl.position.set(s*1.18*a,cy+.15,.25);cl.add(mesh(SPH,toon(bodyC),{s:[.36,.3,.3]}));
     cl.add(mesh(CONE,toon(bodyC),{p:[s*.08,.36,0],s:[.14,.45,.14],r:[0,0,-s*.25]}));cl.add(mesh(CONE,toon(bodyC),{p:[s*.22,.28,0],s:[.1,.35,.1],r:[0,0,-s*.7]}));add(cl);anim.push(t=>{cl.rotation.z=s*Math.sin(t*4)*.12})}
-   if(e==='beak'){add(mesh(CONE,toon('#ffb21f'),{p:[0,cy-.02*b,c*.95+.2],s:[.18,.55,.14],r:[Math.PI/2,0,0]}));add(mesh(SPH,toon('#ff8a1f'),{p:[0,cy+.85*b,.1],s:[.22,.3,.5],r:[-.4,0,0]}))}
+   if(e==='beak'){add(mesh(CONE,toon('#ffb21f'),{p:[0,cy-.02*b,c*.95+.2],s:[.18,.55,.14],r:[Math.PI/2,0,0]}));add(mesh(SPH,toon(L.id==='custom'?dark:'#ff8a1f'),{p:[0,cy+.85*b,.1],s:[.22,.3,.5],r:[-.4,0,0]}))}
    if(e==='petals')for(let i=0;i<6;i++){const an=-Math.PI*.9+i/5*Math.PI*.8;add(mesh(SPH,toon('#ecb2f7'),{p:[Math.cos(an)*.65*a,cy+.75*b+Math.sin(-an)*.25,-.25],s:[.22,.45,.12],r:[0,0,an+Math.PI/2]}));if(i===0)add(mesh(SPH,toon('#ffd23f'),{p:[0,cy+1.05*b,0],s:[.12,.12,.12]}))}
   }
   const box=new THREE.Box3().setFromObject(g);g.userData={h:box.max.y,body,anim,eyes,main};return g};
