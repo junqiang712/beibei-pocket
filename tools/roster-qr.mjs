@@ -35,7 +35,7 @@ if (process.argv[2] === '--check') {
 
 const wasm = path.join(here, '..', 'node_modules', 'zxing-wasm', 'dist', 'reader', 'zxing_reader.wasm');
 prepareZXingModule({ overrides: { wasmBinary: fs.readFileSync(wasm).buffer }, fireImmediately: true });
-const opts = { formats: ['QRCode', 'MicroQRCode', 'rMQRCode', 'DataMatrix', 'Code128', 'Code39', 'EAN-13', 'EAN-8', 'UPC-A', 'UPC-E', 'ITF'], tryHarder: true, tryRotate: true, tryDownscale: true };
+const opts = { formats: ['QRCode', 'MicroQRCode', 'rMQRCode', 'DataMatrix', 'Code128', 'Code39', 'EAN-13', 'EAN-8', 'UPC-A', 'UPC-E', 'ITF'], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true };
 for (const f of process.argv.slice(2)) {
   const r = await readBarcodes(new Blob([fs.readFileSync(f)]), opts).catch(() => []);
   const codes = r.filter(x => x.text).map(x => x.text);

@@ -275,12 +275,12 @@ const picOf=c=>c?(SHARED.look(c)?draw(SHARED.look(c)):c.img?`<img src="${esc(c.i
 const ZX=window.ZXingWASM||null;
 if(ZX)ZX.prepareZXingModule({overrides:{locateFile:(p,pre)=>p.endsWith('.wasm')?'/vendor/zxing_reader.wasm':pre+p}});
 else setTimeout(()=>toast('扫码组件没装好：在 Mac 上运行 npm install 再重启。现在可以先打字输卡号'),800);
-const RO={formats:['QRCode','MicroQRCode','rMQRCode','DataMatrix','Aztec','Code128','Code39','EAN-13','EAN-8','UPC-A','UPC-E','ITF'],tryHarder:true,tryRotate:true,tryInvert:false,tryDownscale:true,maxNumberOfSymbols:1};
+const RO={formats:['QRCode','MicroQRCode','rMQRCode','DataMatrix','Aztec','Code128','Code39','EAN-13','EAN-8','UPC-A','UPC-E','ITF'],tryHarder:true,tryRotate:true,tryInvert:true,tryDownscale:true,maxNumberOfSymbols:1};
 const decodeCanvas=async cv=>{try{const x=cv.getContext('2d',{willReadFrequently:true});if(!ZX)return null;const r=await ZX.readBarcodes(x.getImageData(0,0,cv.width,cv.height),RO);return r.length&&r[0].text?r[0].text:null}catch(e){return null}};
 const cardCode=t=>{const m=String(t).match(/\/c\/([^/?#]+)/);return m?decodeURIComponent(m[1]):String(t).trim()};
 const crop=(src,w,h,size=480)=>{const cv=document.createElement('canvas');cv.width=cv.height=size;const s=Math.min(w,h);cv.getContext('2d').drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,size,size);return cv.toDataURL('image/jpeg',.85)};
 const decodeImage=async img=>{const cv=$('work'),x=cv.getContext('2d',{willReadFrequently:true});
- for(const max of [1400,900,600]){const k=Math.min(1,max/Math.max(img.width,img.height));cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);x.drawImage(img,0,0,cv.width,cv.height);const t=await decodeCanvas(cv);if(t)return t}
+ for(const [max,z] of [[1400,1],[2200,1],[900,1],[1400,.6],[1400,.4],[600,1]]){const sw=img.width*z,sh=img.height*z,k=Math.min(1,max/Math.max(sw,sh));cv.width=Math.round(sw*k);cv.height=Math.round(sh*k);x.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,0,0,cv.width,cv.height);const t=await decodeCanvas(cv);if(t)return t}
  return null};
 const loadFile=f=>new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=URL.createObjectURL(f)});
 $('shot').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('正在认卡……',8000);
@@ -304,10 +304,11 @@ $('codeF').addEventListener('submit',e=>{e.preventDefault();const v=$('codeI').v
 let stream=null,scanT=null,scanBusy=false;
 const stopLive=()=>{clearInterval(scanT);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('liveBox').hidden=true;$('liveBtn').hidden=!canLive};
 const canLive=window.isSecureContext&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
-$('liveBtn').addEventListener('click',async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false})}catch(e){toast('摄像头没打开，可以用「拍卡片」');return}
+$('liveBtn').addEventListener('click',async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){toast('摄像头没打开，可以用「拍卡片」');return}
  const v=$('vid');v.srcObject=stream;await v.play().catch(()=>{});$('liveBox').hidden=false;$('liveBtn').hidden=true;
- const cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true});
- scanT=setInterval(async()=>{if(!v.videoWidth)return;const w=v.videoWidth,h=v.videoHeight,s=Math.min(w,h)*.8,k=Math.min(1,720/s);cv.width=cv.height=Math.round(s*k);x.drawImage(v,(w-s)/2,(h-s)/2,s,s,0,0,cv.width,cv.height);
+ const cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true});let n=0;
+ /* 一帧看整个框，一帧放大看中间：卡背上的小方码很小，放大了才认得出 */
+ scanT=setInterval(async()=>{if(!v.videoWidth||scanBusy)return;const w=v.videoWidth,h=v.videoHeight,s=Math.min(w,h)*(n++%2?.4:.8),k=Math.min(1,960/s);cv.width=cv.height=Math.round(s*k);x.drawImage(v,(w-s)/2,(h-s)/2,s,s,0,0,cv.width,cv.height);
   if(scanBusy)return;scanBusy=true;const t=await decodeCanvas(cv);scanBusy=false;if(t&&stream){navigator.vibrate&&navigator.vibrate(80);const photo=crop(v,w,h);stopLive();got(cardCode(t),photo)}},220)});
 
 /* 一部手机时：扫完一张自动换到下一个空卡位 */
