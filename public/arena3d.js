@@ -203,13 +203,15 @@ function create(THREE,canvas){
    if(atk&&st.dx)off.addScaledVector(to,Math.abs(st.dx)/pu);
    const isDef=!atk&&st.atk;let ko=0,tilt=0;
    if(isDef){off.addScaledVector(to,-st.recoil*s*.2);if(st.pa)off.x+=(Math.random()-.5)*.08*s;ko=st.ko||0;tilt=st.recoil*.3+ko*1.2}
+   let dy=0,fade=0;if(isDef&&st.dodge){off.x+=st.dodge.x/pu;dy=-st.dodge.y/pu;fade=st.dodge.fade||0}
+   if(atk&&st.arecoil){off.addScaledVector(to,-st.arecoil*s*.25);tilt=-st.arecoil*.3}
    const bob=(st.fr&&isDef)?0:Math.sin(clock*2.4+(side==='red'?0:1.3))*.04*s;
-   g.position.set(anchor[side].x+off.x,bob+(atk&&st.dx?Math.abs(st.dx)/pu*.15:0),anchor[side].z+off.z);
+   g.position.set(anchor[side].x+off.x,dy+bob+(atk&&st.dx?Math.abs(st.dx)/pu*.15:0),anchor[side].z+off.z);
    u.body.rotation.set(-tilt,0,0);
    const br=1+Math.sin(clock*3+(side==='red'?0:2))*.025;u.body.scale.set(1/Math.sqrt(br),br,1/Math.sqrt(br));
    for(const f of u.anim||[])f(clock);
-   if(u.main){const m=u.main.material,hit=isDef&&st.hit,fr=isDef&&st.fr;if(hit||fr){if(!u.own){u.main.material=m.clone();u.own=1}u.main.material.emissive.copy(hit?flashC:iceC);u.main.material.emissiveIntensity=hit?1.2:.5}else if(u.own){u.main.material.emissiveIntensity=0}}
-   g.visible=!(isDef&&ko>=1);if(isDef&&ko>0){g.position.y-=ko*s*.25}
+   if(u.main){const m=u.main.material,hit=(isDef&&st.hit)||(atk&&st.ahit),fr=isDef&&st.fr;if(hit||fr){if(!u.own){u.main.material=m.clone();u.own=1}u.main.material.emissive.copy(hit?flashC:iceC);u.main.material.emissiveIntensity=hit?1.2:.5}else if(u.own){u.main.material.emissiveIntensity=0}}
+   g.visible=!(isDef&&ko>=1)&&fade<.7;if(fade>0)g.scale.multiplyScalar(1-fade*.4);if(isDef&&ko>0){g.position.y-=ko*s*.25}
    if(u.eyes)for(const e of u.eyes){const blink=(clock+(side==='red'?0:1.7))%3.4<.12;e.scale.y=blink?.02:e.userData.sy}}
   R.render(scene,cam)};
  return{setScene,setCard,resize,draw,intro,get scene(){return sceneName},SCENES}}

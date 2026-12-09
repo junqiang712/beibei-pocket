@@ -51,6 +51,7 @@ CSS = r'''
 .act:focus-visible,.pk:focus-visible,.drawb:focus-within,.again button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .act i{font:700 clamp(12px,1vw,20px)/1.2 var(--ui);font-style:normal;color:#5b6378}
 .act b{font-weight:400;font-size:clamp(28px,3vw,62px);line-height:1}
+.acts.def{grid-template-columns:auto repeat(2,auto)}.act.d b{font-size:clamp(24px,2.2vw,46px);white-space:nowrap}
 .pan .picks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6vw;width:100%}
 .pk{border:3px solid transparent;border-radius:16px;background:#f4f6fb;padding:2px;cursor:pointer;aspect-ratio:1}
 .pk svg{width:100%;height:100%;display:block}
@@ -86,7 +87,7 @@ s = sub("playing=null;lastKey='';fetch('/api/done',{method:'POST',headers:{'cont
 s = sub("fetch('/api/info').then(r=>r.json()).then(j=>{$('qrRed').src='/api/qr?text='+encodeURIComponent(j.phone.red);$('qrBlue').src='/api/qr?text='+encodeURIComponent(j.phone.blue)});\n", '', s)
 # 出招按钮跟着回合显示
 s = sub("  if(key!==lastKey&&performance.now()>introUntil){lastKey=key;",
-        "  $('acts').hidden=!!G.busy;$('acts').style.setProperty('--sc',SIDE[who].col);\n  if(key!==lastKey&&performance.now()>introUntil){lastKey=key;", s)
+        "  $('acts').hidden=!!G.busy&&G.busy.stage!=='defend';$('acts').style.setProperty('--sc',SIDE[who].col);\n  if(key!==lastKey&&performance.now()>introUntil){lastKey=key;", s)
 s = sub("const bat=G.phase==='battle'||", "if(G.phase!=='battle'||playing)$('acts').hidden=true;\n const bat=G.phase==='battle'||", s)
 s = sub("$('c'+k).innerHTML=cardHtml(c);", "if(!magic[s])$('c'+k).innerHTML=cardHtml(c)+(c&&c.drawing?`<img class=\"orig\" src=\"${c.drawing}\" alt=\"画\">`:'');", s)
 
@@ -97,30 +98,46 @@ const TYPE2EL={fire:'fire',water:'water',grass:'wind'};
 const GS={phase:'lobby',turn:'red',hp:{red:MAX,blue:MAX},card:{red:null,blue:null},busy:null,winner:null,wins:{red:0,blue:0},learned:[]};
 const other=s=>s==='red'?'blue':'red';
 const withPy=c=>c&&{...c,py:PY(c.name)};
-const sync=()=>handle({type:'state',phase:GS.phase,turn:GS.turn,hp:{...GS.hp},max:MAX,card:{red:withPy(GS.card.red),blue:withPy(GS.card.blue)},learned:GS.learned,busy:GS.busy&&{side:GS.busy.side,text:GS.busy.text},winner:GS.winner,wins:GS.wins});
+const sync=()=>handle({type:'state',phase:GS.phase,turn:GS.turn,hp:{...GS.hp},max:MAX,card:{red:withPy(GS.card.red),blue:withPy(GS.card.blue)},learned:GS.learned,busy:GS.busy&&{side:GS.busy.side,text:GS.busy.text,stage:GS.busy.stage,name:GS.busy.name,el:GS.busy.el},winner:GS.winner,wins:GS.wins});
 const learn=n=>{for(const ch of String(n))if(/\p{Script=Han}/u.test(ch)&&!GS.learned.some(x=>x.ch===ch))GS.learned.push({ch,py:PY(ch)[0]})};
 let startT=null;
 const maybeStart=()=>{clearTimeout(startT);if(GS.phase!=='lobby'||!GS.card.red||!GS.card.blue)return;
  startT=setTimeout(()=>{if(GS.phase!=='lobby'||!GS.card.red||!GS.card.blue)return;Object.assign(GS,{phase:'battle',turn:'red',hp:{red:MAX,blue:MAX},winner:null,busy:null,learned:[]});handle({type:'start'});sync()},1200)};
 const setCard=(side,c)=>{GS.card[side]=c;maybeStart();sync()};
 let seq=0;
-const fire=(id,side,spec)=>{if(!GS.busy||GS.busy.id!==id)return;const foe=other(side);const dmg=Math.round((14+spec.creativity*5)*(.9+Math.random()*.2));
- GS.hp[foe]=Math.max(0,GS.hp[foe]-dmg);spec.py=PY(spec.name);learn(spec.name);
- sync();handle({type:'cast',id,side,spec,dmg,hp:{...GS.hp},ko:GS.hp[foe]<=0})};
+/* 出招后先轮到对手防守：点一个防守办法，或者说出来；20 秒没防就直接打中 */
+const fire=(id,side,spec)=>{if(!GS.busy||GS.busy.id!==id)return;spec.py=PY(spec.name);
+ Object.assign(GS.busy,{stage:'defend',spec,base:SHARED.atkBase(spec.creativity),name:spec.name,el:spec.element,defs:SHARED.suggestDefs(spec.element)});
+ GS.busy.timer=setTimeout(()=>settle(id,null),20000);actsFor('def');sync()};
+const settle=(id,def)=>{const b=GS.busy;if(!b||b.id!==id||b.stage==='play')return;clearTimeout(b.timer);
+ const side=b.side,foe=other(side),prev={...GS.hp},r=SHARED.resolve(b.spec,b.base,1,def,1);
+ GS.hp[foe]=Math.max(0,GS.hp[foe]-r.dmg);if(GS.hp[foe]>0)GS.hp[foe]=Math.min(MAX,GS.hp[foe]+r.heal);else r.heal=0;
+ if(r.back)GS.hp[side]=Math.max(1,GS.hp[side]-r.back);
+ learn(b.spec.name);if(def)learn(def.name);b.stage='play';actsFor('atk');sync();
+ handle({type:'cast',id,side,spec:b.spec,ap:1,dp:1,r,prev,hp:{...GS.hp},ko:GS.hp[foe]<=0,def:def&&{id:def.id,name:def.name,py:PY(def.name),el:def.el,kind:def.kind,vis:def.vis}})};
 const castLocal=e=>{if(GS.phase!=='battle'||GS.busy)return;const side=GS.turn;
  const ids=SHARED.CAT.map((c,i)=>c[0]===e?i:-1).filter(i=>i>=0);const spec=SHARED.catSpec(SHARED.CAT[ids[Math.floor(Math.random()*ids.length)]]);
- const id=++seq;GS.busy={id,side,text:spec.name};fire(id,side,spec)};
+ const id=++seq;GS.busy={id,side,text:spec.name,stage:'design'};fire(id,side,spec)};
+/* 说出来的防守：Claude 从防守清单里挑一个；连不上就按关键词挑 */
+const defText=async t=>{t=String(t).trim().slice(0,40);const b=GS.busy;if(!t||!b||b.stage!=='defend')return;b.stage='thinking';clearTimeout(b.timer);$('acts').hidden=true;$('line').textContent=`「${t}」`;
+ let def=null;if(sample){try{const r=await sample(SHARED.defPrompt(GS.card[other(b.side)].name,b.name,t),{modelTier:'quick'});const m=String(r.text||'').match(/"id"\s*:\s*"([a-z]+)"/);if(m)def=SHARED.defById(m[1])}catch(e){}}
+ settle(b.id,def||SHARED.defLocal(t))};
+const said=t=>GS.busy&&GS.busy.stage==='defend'?defText(t):castText(t);
 /* 喊出来的大招：Claude 设计特效；连不上就按关键词设计 */
 const castText=async t=>{t=String(t).trim().slice(0,30);if(!t||GS.phase!=='battle'||GS.busy)return;const side=GS.turn,id=++seq;
- GS.busy={id,side,text:t};sync();$('line').textContent=`「${t}」`;let spec=null;
+ GS.busy={id,side,text:t,stage:'design'};sync();$('line').textContent=`「${t}」`;let spec=null;
  if(sample){try{const r=await sample(SHARED.designPrompt(GS.card[side].name,t),{modelTier:'quick'});const m=String(r.text||'').match(/\{[\s\S]*\}/);if(m)spec=SHARED.clean(JSON.parse(m[0]),t)}catch(e){}}
  fire(id,side,spec||SHARED.clean(null,t))};
 const done=id=>{if(!GS.busy||GS.busy.id!==id)return;const side=GS.busy.side;GS.busy=null;
  if(GS.hp[other(side)]<=0){GS.phase='over';GS.winner=side;GS.wins[side]++}else GS.turn=other(side);sync()};
 
 /* 出招按钮：六个元素字 */
-$('acts').innerHTML='<button class="mic" id="mic" type="button" aria-label="说出大招"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21h-3a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.08A7 7 0 0 0 19 11z"/></svg></button>'+Object.entries(ELEM).map(([k,v])=>`<button class="act" type="button" data-e="${k}" style="--c:${v.c[0]}" aria-label="${v.n}"><i>${PY(v.n)[0]||''}</i><b>${v.n}</b></button>`).join('');
-$('acts').addEventListener('click',e=>{const b=e.target.closest('.act');if(b){audio();sayOff();castLocal(b.dataset.e)}});
+const MIC='<button class="mic" id="mic" type="button" aria-label="说出来"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21h-3a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.08A7 7 0 0 0 19 11z"/></svg></button>';
+const actsFor=mode=>{const b=GS.busy;$('acts').classList.toggle('def',mode==='def');$('sayI').placeholder=mode==='def'?'说出你的防守':'说出你的大招';
+ $('acts').innerHTML=MIC+(mode==='def'?b.defs.map(d=>`<button class="act d" type="button" data-d="${d.id}" style="--c:${ELEM[d.el].c[0]}" aria-label="${d.name}"><i>${PY(d.name).join(' ')}</i><b>${d.name}</b></button>`).join('')
+  :Object.entries(ELEM).map(([k,v])=>`<button class="act" type="button" data-e="${k}" style="--c:${v.c[0]}" aria-label="${v.n}"><i>${PY(v.n)[0]||''}</i><b>${v.n}</b></button>`).join(''))};
+actsFor('atk');
+$('acts').addEventListener('click',e=>{const b=e.target.closest('.act');if(!b)return;audio();sayOff();if(b.dataset.e)castLocal(b.dataset.e);else if(b.dataset.d&&GS.busy&&GS.busy.stage==='defend')settle(GS.busy.id,SHARED.defById(b.dataset.d))});
 /* 话筒：点一下开始听，再点一下出招。没有听写时，改成打字 */
 let dict=null,live=false,heard='',part='';
 (async()=>{try{dict=window.claude&&await window.claude.use('dictation')}catch(e){dict=null}
@@ -128,13 +145,13 @@ let dict=null,live=false,heard='',part='';
  dict.onPartial(({text})=>{part=text;$('line').textContent=`「${heard+part}」`});
  dict.onFinal(({text})=>{heard+=text;part='';$('line').textContent=`「${heard}」`});
  dict.onState(({state})=>{const was=live;live=state==='listening';$('mic').classList.toggle('live',live);
-  if(was&&!live){const t=(heard+part).trim();heard=part='';if(t)castText(t);else{$('line').textContent='没听清，再点话筒说一次';lastKey=''}}})})();
+  if(was&&!live){const t=(heard+part).trim();heard=part='';if(t)said(t);else{$('line').textContent='没听清，再点话筒说一次';lastKey=''}}})})();
 const sayOff=()=>{$('say').hidden=true;$('line').hidden=false};
-$('mic').addEventListener('click',()=>{audio();
+$('acts').addEventListener('click',e=>{if(!e.target.closest('#mic'))return;audio();
  if(dict){if(live){dict.stop().catch(()=>{})}else{heard=part='';$('line').textContent='我在听……';
   dict.start().catch(e=>{$('line').textContent=e&&e.code==='not_granted'?'话筒没打开，可以打字':'话筒暂时用不了';if(e&&e.code==='not_granted')dict=null})}return}
  const open=$('say').hidden;$('say').hidden=!open;$('line').hidden=open;if(open)$('sayI').focus()});
-$('say').addEventListener('submit',e=>{e.preventDefault();const t=$('sayI').value;$('sayI').value='';sayOff();castText(t)});
+$('say').addEventListener('submit',e=>{e.preventDefault();const t=$('sayI').value;$('sayI').value='';sayOff();said(t)});
 
 /* 大厅：点选小精灵，或者上传一张画 */
 const magic={red:false,blue:false};

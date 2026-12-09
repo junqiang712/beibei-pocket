@@ -45,14 +45,16 @@ const G = { phase: 'lobby', turn: 'red', hp: { red: MAX, blue: MAX }, card: { re
 const py = t => pinyin(String(t || ''), { type: 'all' }).map(x => (x.isZh ? x.pinyin : ''));
 const withPy = c => c && { ...c, py: py(c.name) };
 const learn = name => { for (const ch of String(name)) if (/\p{Script=Han}/u.test(ch) && !G.learned.some(x => x.ch === ch)) G.learned.push({ ch, py: py(ch)[0] }); };
-const CATALOG = { elements: Object.fromEntries(Object.entries(SHARED.ELEM).map(([k, v]) => [k, { n: v.n, py: py(v.n)[0], c: v.c }])), skills: SHARED.CAT.map((c, i) => ({ i, el: c[0], name: c[1], py: py(c[1]) })), creatures: SHARED.C.map(c => ({ id: c.id, name: c.name, py: py(c.name) })) };
+const CATALOG = { elements: Object.fromEntries(Object.entries(SHARED.ELEM).map(([k, v]) => [k, { n: v.n, py: py(v.n)[0], c: v.c }])), skills: SHARED.CAT.map((c, i) => ({ i, el: c[0], name: c[1], py: py(c[1]) })), creatures: SHARED.C.map(c => ({ id: c.id, name: c.name, py: py(c.name) })),
+  py: Object.fromEntries([...SHARED.C.map(c => c.name), ...SHARED.DEFS.map(d => d.name)].map(n => [n, py(n)])) };
 const other = s => (s === 'red' ? 'blue' : 'red');
 const SIDES = ['red', 'blue'];
-const pub = () => ({ type: 'state', phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: { red: withPy(G.card.red), blue: withPy(G.card.blue) }, learned: G.learned, busy: G.busy && { side: G.busy.side, text: G.busy.text }, winner: G.winner, wins: G.wins, claude: !!claude, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
+const pub = () => ({ type: 'state', phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: { red: withPy(G.card.red), blue: withPy(G.card.blue) }, learned: G.learned, busy: G.busy && { side: G.busy.side, text: G.busy.text, stage: G.busy.stage, name: G.busy.spec && G.busy.spec.name, py: G.busy.spec && G.busy.spec.py, el: G.busy.spec && G.busy.spec.element, until: G.busy.until, defText: G.busy.defText }, winner: G.winner, wins: G.wins, claude: !!claude, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
 
 /* ---------- SSE ---------- */
 let clients = [];
-const phonesOnline = () => ({ red: clients.some(c => c.role === 'phone' && c.side === 'red'), blue: clients.some(c => c.role === 'phone' && c.side === 'blue') });
+const hasPhone = side => clients.some(c => c.role === 'phone' && (c.side === side || c.side === 'both'));
+const phonesOnline = () => ({ red: hasPhone('red'), blue: hasPhone('blue') });
 const send = (c, msg) => c.res.write(`data: ${JSON.stringify(msg)}\n\n`);
 const broadcast = msg => { for (const c of clients) send(c, msg); };
 const sync = () => broadcast(pub());
@@ -141,7 +143,9 @@ const finishCast = id => {
   else G.turn = other(side);
   sync();
 };
-const cast = async (side, { text, cat }) => {
+/* 出招分三步：设计招式 → 等对手防守（对手手机上说或点一种防守，再点点点）→ 结算并让大屏播放 */
+const DEF_WAIT = 25000;
+const cast = async (side, { text, cat, taps }) => {
   if (G.phase !== 'battle') return { error: '还没开始对战哦，两边都选好卡就开始啦' };
   if (G.busy) return { error: '大招正在放，等一下下' };
   if (G.turn !== side) return { error: '还没轮到你哦' };
@@ -149,18 +153,60 @@ const cast = async (side, { text, cat }) => {
   const catalog = Number.isInteger(cat) && SHARED.CAT[cat];
   if (!text && !catalog) return { error: '说一个大招吧' };
   const id = ++castSeq;
-  G.busy = { id, side, text: catalog ? catalog[1] : text };
+  G.busy = { id, side, stage: 'design', text: catalog ? catalog[1] : text };
   sync();
   const hero = G.card[side];
   const spec = catalog ? SHARED.catSpec(catalog) : await design(hero.name, text);
   if (!G.busy || G.busy.id !== id) return { error: '这一招被取消了' };
-  const dmg = Math.round((14 + spec.creativity * 5) * (0.9 + Math.random() * 0.2));
-  G.hp[other(side)] = Math.max(0, G.hp[other(side)] - dmg);
-  const hasScreen = clients.some(c => c.role === 'screen');
-  G.busy.timer = setTimeout(() => finishCast(id), hasScreen ? 20000 : 1500);
-  spec.py = py(spec.name); learn(spec.name);
-  broadcast({ type: 'cast', id, side, spec, dmg, hp: G.hp, ko: G.hp[other(side)] <= 0 });
+  spec.py = py(spec.name);
+  const base = Math.round(SHARED.atkBase(spec.creativity));
+  const foe = other(side);
+  Object.assign(G.busy, { stage: 'defend', spec, base, ap: SHARED.atkPower(+taps), until: Date.now() + DEF_WAIT });
+  // 对手没有手机时不用等
+  G.busy.timer = setTimeout(() => settle(id, null, 1), hasPhone(foe) ? DEF_WAIT + 400 : 1200);
+  sync();
   return { ok: true, name: spec.name };
+};
+const chooseDef = async (heroName, atkName, text) => {
+  if (!claude) return SHARED.defLocal(text);
+  try {
+    const r = await claude.beta.messages.create({
+      model: MODEL, max_tokens: 2000, output_config: { effort: 'low' },
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      messages: [{ role: 'user', content: SHARED.defPrompt(heroName, atkName, text) }],
+    });
+    const out = r.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const m = out.match(/"id"\s*:\s*"([a-z]+)"/);
+    return (m && SHARED.defById(m[1])) || SHARED.defLocal(text);
+  } catch (e) { return SHARED.defLocal(text); }
+};
+const defend = async (side, { id: defId, text, taps }) => {
+  if (!G.busy || G.busy.stage !== 'defend') return { error: '现在不用防守' };
+  if (other(G.busy.side) !== side) return { error: '现在不是你防守' };
+  const bid = G.busy.id;
+  text = String(text || '').trim().slice(0, 40);
+  let def = SHARED.defById(defId);
+  if (!def && !text) return { error: '说一个防守办法吧' };
+  G.busy.stage = 'thinking'; G.busy.defText = def ? def.name : text; sync();
+  if (!def) def = await chooseDef(G.card[side].name, G.busy.spec.name, text);
+  settle(bid, def, SHARED.defPower(+taps));
+  return { ok: true, name: def.name };
+};
+const settle = (id, def, dp) => {
+  if (!G.busy || G.busy.id !== id || G.busy.stage === 'play') return;
+  clearTimeout(G.busy.timer);
+  const { side, spec, base, ap } = G.busy, foe = other(side), prev = { ...G.hp };
+  const r = SHARED.resolve(spec, base, ap, def, dp);
+  G.hp[foe] = Math.max(0, G.hp[foe] - r.dmg);
+  if (G.hp[foe] > 0) G.hp[foe] = Math.min(MAX, G.hp[foe] + r.heal); else r.heal = 0;
+  if (r.back) G.hp[side] = Math.max(1, G.hp[side] - r.back);   // 弹回去、打回去不会把对手打倒
+  learn(spec.name); if (def) learn(def.name);
+  G.busy.stage = 'play';
+  const hasScreen = clients.some(c => c.role === 'screen');
+  G.busy.timer = setTimeout(() => finishCast(id), hasScreen ? 40000 : 1500);
+  broadcast({ type: 'cast', id, side, spec, ap, dp, r, prev, hp: { ...G.hp }, ko: G.hp[foe] <= 0,
+    def: def && { id: def.id, name: def.name, py: py(def.name), el: def.el, kind: def.kind, vis: def.vis }, said: G.busy.defText });
+  sync();
 };
 
 /* ---------- HTTP ---------- */
@@ -228,6 +274,8 @@ const handler = async (req, res) => {
         if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
         const code = cleanCode(b.code);
         if (!code) return json(res, 400, { error: '没有卡片编号' });
+        const bc = builtinCard(b.builtin);
+        if (bc) { cards[code] = { code, ...bc }; saveCards(); setCard(side, cards[code]); return json(res, 200, { ok: true, card: cards[code] }); }
         const name = String(b.name || '').trim().slice(0, 8) || '神秘小精灵';
         const element = SHARED.ELEM[b.element] ? b.element : 'fire';
         let img = null;
@@ -257,6 +305,10 @@ const handler = async (req, res) => {
       if (p === '/api/cast') {
         if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
         return json(res, 200, await cast(side, b));
+      }
+      if (p === '/api/defend') {
+        if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
+        return json(res, 200, await defend(side, b));
       }
       if (p === '/api/done') { finishCast(+b.id); return json(res, 200, { ok: true }); }
       if (p === '/api/again') {

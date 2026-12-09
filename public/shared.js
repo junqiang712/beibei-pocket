@@ -131,6 +131,90 @@ count：1到3，东西有多少
 creativity：1到10，想象力评分，要鼓励小朋友，通常给6以上，特别新奇的给9或10
 shout：温柔活泼的小姐姐解说，用简单的字，不超过10个字
 comment：温柔地夸奖小朋友的想象力，不超过14个字`;
-const api={C,byId,draw,mkLook,look,drawPrompt,EARS,EXTRA,MARK,SHAPES,PARTS,ELEM,SHOUT,CAT,catSpec,local,clean,designPrompt};
+
+/* ---------- 防守：几十种防守招式 ----------
+   kind：block 挡住一部分 / dodge 有机会全闪开 / reflect 挡一部分还弹回去 / heal 挡一部分再回血 / counter 挡一部分再打回去
+   vis：大屏上的样子。b 挡掉的比例，c 闪开的机会，r 弹回的比例，h 回多少血，k 打回去多少
+   名字只用简单字，每个都能在说话时被认出来（kw） */
+const D=(id,name,el,kind,vis,o,kw,desc)=>({id,name,el,kind,vis,...o,kw,desc});
+const DEFS=[
+ D('shuiqiang','水墙','water','block','wall',{b:.55},/水墙|水做的墙|一面水/,'竖起一面水墙'),
+ D('paopao','泡泡罩','water','block','bubble',{b:.5},/泡泡|水泡|泡/,'躲进大泡泡里'),
+ D('dalang','大浪推回去','water','reflect','wall',{b:.4,r:.3},/浪|推回去/,'掀起大浪把攻击推回去'),
+ D('bingdun','冰盾','water','block','wall',{b:.6},/冰|雪|冻/,'变出冰做的盾'),
+ D('yushui','雨水回血','water','heal','heal',{b:.3,h:14},/雨|喝水/,'下雨补充力气'),
+ D('qianshui','潜水','water','dodge','dig',{c:.6},/潜水|跳进水|游走|水里/,'潜到水下躲开'),
+ D('huahua','滑走','water','dodge','side',{c:.6},/滑|溜冰/,'在冰上一滑就躲开'),
+ D('baobao','抱一抱','water','heal','heal',{b:.35,h:12},/抱|好朋友|朋友|爱/,'抱一抱，大家做朋友'),
+ D('huoqiang','火墙','fire','block','wall',{b:.5},/火墙|火焰墙|火做的墙/,'竖起一面火墙'),
+ D('huoqiu','火球打回去','fire','counter','mirror',{b:.35,k:14},/打回去|反击|火球/,'挡一下再用火球打回去'),
+ D('huoquan','火圈','fire','block','tornado',{b:.5},/火圈|火环|转火/,'身边转起火圈'),
+ D('shaodiao','烧掉它','fire','block','armor',{b:.55},/烧/,'把攻击烧掉'),
+ D('huojian','火箭飞走','fire','dodge','jump',{c:.6},/火箭|飞走/,'像火箭一样飞走'),
+ D('taiyang','太阳光','fire','heal','heal',{b:.25,h:15},/太阳|晒/,'晒太阳补充力气'),
+ D('chidiao','吃掉它','fire','heal','heal',{b:.4,h:10},/吃|吞|咬/,'张大嘴把攻击吃掉'),
+ D('tuqiang','土墙','earth','block','wall',{b:.6},/土墙|泥墙|墙/,'竖起一面土墙'),
+ D('shidun','大石头盾','earth','block','wall',{b:.65},/石|盾/,'举起大石头当盾'),
+ D('zuandi','钻地洞','earth','dodge','dig',{c:.65},/地洞|钻地|钻进土|地下|挖洞|钻/,'钻进地洞躲开'),
+ D('shazi','沙子罩','earth','block','fog',{b:.45},/沙/,'扬起沙子挡住'),
+ D('shijia','石头衣','earth','block','armor',{b:.55},/甲|盔甲|硬|铁|衣服/,'穿上石头做的衣服'),
+ D('dashan','大山挡','earth','block','wall',{b:.7},/大山|山/,'变出一座大山挡在前面'),
+ D('suoqiu','缩成球','earth','block','armor',{b:.5},/缩|滚|球/,'缩成一个硬硬的球'),
+ D('dunxia','抱头蹲下','earth','block','armor',{b:.35},/蹲|抱头|趴/,'抱着头蹲下'),
+ D('tanhui','弹回去','earth','reflect','mirror',{b:.3,r:.4},/弹/,'像弹簧一样弹回去'),
+ D('fengqiang','风墙','wind','block','wall',{b:.5},/风墙/,'竖起一面风墙'),
+ D('chuihui','大风吹回去','wind','reflect','tornado',{b:.35,r:.35},/吹回去|吹走|吹跑|大风|吹/,'大风把攻击吹回去'),
+ D('xuanfeng','旋风罩','wind','block','tornado',{b:.5},/旋风|龙卷|转圈|转/,'身边转起旋风'),
+ D('tiaogao','跳得高高','wind','dodge','jump',{c:.6},/跳/,'一下跳得高高的'),
+ D('feitian','飞到天上','wind','dodge','jump',{c:.65},/飞|翅膀|天上/,'扇翅膀飞到天上'),
+ D('shuye','树叶罩','wind','block','bubble',{b:.45},/叶|树|花|草/,'用好多树叶挡住'),
+ D('bianxiao','变小','wind','dodge','side',{c:.55},/变小/,'一下变得小小的'),
+ D('leiwang','雷电网','thunder','block','wall',{b:.5},/网/,'张开一张雷电网'),
+ D('leipi','雷打回去','thunder','counter','mirror',{b:.3,k:16},/打雷|雷劈|劈/,'挡一下再用雷打回去'),
+ D('wuyun','躲进云里','thunder','dodge','fog',{c:.55},/云/,'躲进黑黑的云里'),
+ D('xiapao','大叫吓跑','thunder','block','armor',{b:.4},/吓|吼|叫|大声|喊/,'大叫一声把攻击吓跑'),
+ D('heiying','变黑影','thunder','dodge','fog',{c:.6},/影|黑|隐身|看不见/,'变成黑影看不见'),
+ D('zhuangshui','假装睡觉','thunder','dodge','fog',{c:.45},/睡|假装/,'假装睡着了'),
+ D('jiaoting','大声喊停','thunder','block','armor',{b:.45},/停|不要|住手/,'大喊一声：停！'),
+ D('diandun','电光盾','electric','block','bubble',{b:.55},/电盾|光盾|电光/,'变出发光的电盾'),
+ D('kuaipao','一闪就跑','electric','dodge','side',{c:.65},/跑|一闪|闪|溜/,'像闪电一样跑开'),
+ D('dianyixia','电一下','electric','counter','armor',{b:.35,k:14},/电一下|电他|电它|触电|电/,'挡一下再电一下对手'),
+ D('jingzi','光镜子','electric','reflect','mirror',{b:.3,r:.45},/镜|反光/,'变出镜子把攻击照回去'),
+ D('xingxing','星星罩','electric','block','bubble',{b:.5},/星/,'好多星星围成罩子'),
+ D('chongdian','充电回血','electric','heal','heal',{b:.3,h:14},/充电|电池|回血|补血/,'给自己充电'),
+ D('fenshen','分身','electric','dodge','side',{c:.6},/分身|好多个|变出/,'变出好多个自己'),
+ D('guangqiu','光球挡','electric','block','bubble',{b:.5},/光球|光/,'变出光球挡住')
+];
+const defById=id=>DEFS.find(d=>d.id===id)||null;
+/* 属性克制：防守的属性能克这一招时，挡得更多，还会说出原因 */
+const COUNTER={water:{fire:'水能灭火！'},earth:{electric:'土能挡电！',thunder:'土能挡雷！',water:'土能挡水！'},
+ wind:{earth:'风吹走了沙土！',fire:'风把火吹回去！'},fire:{wind:'火烧掉了树叶！'},thunder:{wind:'雷声吓跑了大风！'},electric:{water:'电光打散了水！'}};
+const suggestDefs=(atkEl,n=4)=>{const pool=DEFS.slice().sort(()=>Math.random()-.5),out=[];
+ const strong=pool.find(d=>COUNTER[d.el]&&COUNTER[d.el][atkEl]);if(strong)out.push(strong);
+ for(const d of pool){if(out.length>=n)break;if(!out.includes(d)&&!out.some(x=>x.vis===d.vis&&x.el===d.el))out.push(d)}
+ return out.sort(()=>Math.random()-.5)};
+/* 孩子说的防守 → 最像的一招 */
+const defLocal=t=>{t=String(t||'');const hit=DEFS.find(d=>d.kw.test(t));if(hit)return hit;
+ const e=(KW.find(k=>k[0].test(t))||[])[1];if(e)return DEFS.find(d=>d.el===e&&d.kind==='block');return pick(DEFS.filter(d=>d.kind==='block'))};
+const defPrompt=(heroName,atkName,t)=>`儿童对战游戏。${heroName}正在被「${atkName}」攻击，小朋友说出了防守办法：「${t}」
+从下面的防守招式里选最贴近小朋友说法的一个，只输出 JSON：{"id":"..."}，不要其他文字。
+${DEFS.map(d=>`${d.id}：${d.name}（${d.desc}）`).join('\n')}`;
+/* 结算：base 是这一招的基础伤害；ap 攻击力度 0.6~1.6；dp 防守力度 0.6~1.4 */
+/* 基础伤害：有防守以后一局大约 10 回合（每边 5 招左右） */
+const atkBase=c=>(20+(+c||5)*5)*(.9+Math.random()*.2);
+const resolve=(spec,base,ap,def,dp)=>{const dmg=Math.round(base*ap);if(!def)return{dmg,back:0,heal:0,outcome:'none',strong:''};
+ const strong=(COUNTER[def.el]&&COUNTER[def.el][spec.element])||'';const r={dmg:0,back:0,heal:0,strong,outcome:def.kind};
+ if(def.kind==='dodge'){const ch=Math.min(.92,def.c*dp+(strong?.2:0));if(Math.random()<ch)r.outcome='dodge';else{r.outcome='miss';r.dmg=Math.round(dmg*.9)}return r}
+ const b=Math.min(.92,def.b*dp+(strong?.3:0));r.block=b;r.dmg=Math.round(dmg*(1-b));
+ if(def.kind==='reflect')r.back=Math.round(dmg*def.r*Math.min(1.3,dp));
+ if(def.kind==='counter')r.back=Math.round(def.k*dp);
+ if(def.kind==='heal')r.heal=Math.round(def.h*dp);
+ return r};
+const outcomeText=r=>({dodge:'闪开了！',miss:'没闪开！',reflect:'弹回去了！',counter:'还打回去了！',heal:'还回了血！',block:r.block>=.65?'挡住了！':'挡住了一些！'})[r.outcome]||'';
+/* 点点点：3 秒里点了几下 → 力度 */
+const atkPower=taps=>Math.round((.6+Math.min(1,(taps||0)/22))*100)/100;
+const defPower=taps=>Math.round((.6+Math.min(1,(taps||0)/22)*.8)*100)/100;
+
+const api={DEFS,defById,atkBase,COUNTER,suggestDefs,defLocal,defPrompt,resolve,outcomeText,atkPower,defPower,C,byId,draw,mkLook,look,drawPrompt,EARS,EXTRA,MARK,SHAPES,PARTS,ELEM,SHOUT,CAT,catSpec,local,clean,designPrompt};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.SHARED=api;
 })(this);
