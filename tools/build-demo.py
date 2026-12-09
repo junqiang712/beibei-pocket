@@ -82,8 +82,8 @@ s = sub('<div class="tiles" id="winTiles"></div></div>',
         '<div class="tiles" id="winTiles"></div><div class="again"><button id="again">再来一局</button><button class="g" id="swap">换小精灵</button></div></div>', s)
 
 # ---------- 逻辑：本地对战代替服务器 ----------
-s = sub("playing=null;lastKey='';fetch('/api/done',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:m.id})}).catch(()=>{})};",
-        "playing=null;lastKey='';done(m.id)};", s)
+s = sub("playing=null;lastKey='';render();overSpeak();fetch('/api/done',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:m.id})}).catch(()=>{})};",
+        "playing=null;lastKey='';render();overSpeak();done(m.id)};", s)
 s = sub("fetch('/api/info').then(r=>r.json()).then(j=>{$('qrRed').src='/api/qr?text='+encodeURIComponent(j.phone.red);$('qrBlue').src='/api/qr?text='+encodeURIComponent(j.phone.blue)});\n", '', s)
 # 出招按钮跟着回合显示
 s = sub("  if(key!==lastKey&&performance.now()>introUntil){lastKey=key;",
