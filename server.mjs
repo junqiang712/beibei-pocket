@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -70,6 +71,46 @@ const setCard = (side, card) => {
   G.card[side] = card;
   if (G.phase !== 'lobby' && !G.busy) { G.phase = 'lobby'; G.winner = null; }
   maybeStart(); sync();
+};
+
+/* ---------- 豆包语音：有钥匙就用豆包念，念过的句子存成 mp3，以后不再花钱 ---------- */
+const TTS_DIR = path.join(DATA, 'tts');
+const DOUBAO = process.env.DOUBAO_APPID && process.env.DOUBAO_TOKEN ? {
+  appid: process.env.DOUBAO_APPID, token: process.env.DOUBAO_TOKEN,
+  voice: process.env.DOUBAO_VOICE || 'zh_female_cancan_mars_bigtts',
+  cluster: process.env.DOUBAO_CLUSTER || 'volcano_tts',
+} : null;
+let ttsOn = !!DOUBAO, ttsFails = 0;
+if (DOUBAO) fs.mkdirSync(TTS_DIR, { recursive: true });
+const ttsBusy = new Map();
+const ttsFile = (text, speed) => path.join(TTS_DIR, crypto.createHash('sha1').update(`${DOUBAO.voice}|${speed}|${text}`).digest('hex') + '.mp3');
+const doubao = async (text, speed) => {
+  const r = await fetch('https://openspeech.bytedance.com/api/v1/tts', {
+    method: 'POST', signal: AbortSignal.timeout(15000),
+    headers: { 'content-type': 'application/json', authorization: `Bearer;${DOUBAO.token}` },
+    body: JSON.stringify({
+      app: { appid: DOUBAO.appid, token: DOUBAO.token, cluster: DOUBAO.cluster },
+      user: { uid: 'dazhao-gongfang' },
+      audio: { voice_type: DOUBAO.voice, encoding: 'mp3', speed_ratio: speed },
+      request: { reqid: crypto.randomUUID(), text, operation: 'query' },
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (j.code !== 3000 || !j.data) throw new Error(`豆包语音 ${r.status} ${j.code ?? ''} ${j.message ?? ''}`.trim());
+  return Buffer.from(j.data, 'base64');
+};
+const tts = (text, speed) => {
+  const f = ttsFile(text, speed);
+  if (fs.existsSync(f)) return Promise.resolve(f);
+  if (ttsBusy.has(f)) return ttsBusy.get(f);
+  const job = doubao(text, speed).then(buf => { fs.writeFileSync(f, buf); ttsFails = 0; return f; })
+    .catch(e => {
+      ttsFails++; console.log('  ' + e.message);
+      if (ttsFails >= 5) { ttsOn = false; console.log('  豆包语音连续失败，这次先用 Mac 系统语音。检查 DOUBAO_APPID / DOUBAO_TOKEN / DOUBAO_VOICE 后重启。'); }
+      throw e;
+    }).finally(() => ttsBusy.delete(f));
+  ttsBusy.set(f, job);
+  return job;
 };
 
 /* ---------- 技能设计：有 Claude 就用 Claude，没有就用关键词 ---------- */
@@ -244,7 +285,13 @@ const handler = async (req, res) => {
         req.on('close', () => { clients = clients.filter(x => x !== c); sync(); });
         return;
       }
-      if (p === '/api/info') return json(res, 200, { urls: urls(), phone: { red: phoneUrl('red'), blue: phoneUrl('blue') }, claude: !!claude, cat: SHARED.CAT.length });
+      if (p === '/api/info') return json(res, 200, { urls: urls(), phone: { red: phoneUrl('red'), blue: phoneUrl('blue') }, claude: !!claude, tts: ttsOn, cat: SHARED.CAT.length });
+      if (p === '/api/tts') {
+        const text = String(u.searchParams.get('t') || '').trim().slice(0, 150), speed = Math.min(1.5, Math.max(.6, +u.searchParams.get('r') || 1));
+        if (!ttsOn || !text) return json(res, 503, { error: '没有豆包语音' });
+        try { const f = await tts(text, Math.round(speed * 100) / 100); res.writeHead(200, { 'content-type': 'audio/mpeg', 'cache-control': 'max-age=31536000' }); return fs.createReadStream(f).pipe(res); }
+        catch { return json(res, 503, { error: '豆包语音暂时不可用' }); }
+      }
       if (p === '/api/qr') {
         const svg = await QR.toString(String(u.searchParams.get('text') || '').slice(0, 300), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
         res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=3600' }); return res.end(svg);
@@ -351,6 +398,7 @@ http.createServer(handler).listen(PORT, '0.0.0.0', () => {
   手机加入：          用手机扫大屏上的二维码（手机和 Mac 要连同一个 Wi-Fi）
   手机地址：          ${urls().http}/p${httpsOn ? `\n  实时扫卡/喊招：    ${urls().https}/p  （第一次要在手机上点“继续访问”）` : ''}
   贴纸打印：          http://localhost:${PORT}/print.html
+  解说语音：          ${DOUBAO ? '豆包（' + DOUBAO.voice + '）' : 'Mac 系统语音（要用豆包：设置 DOUBAO_APPID 和 DOUBAO_TOKEN，再重启）'}
   技能设计：          ${claude ? 'Claude（' + MODEL + '）' : '关键词（要用 Claude：先 ant auth login 或设置 ANTHROPIC_API_KEY，再重启）'}
 `);
 });

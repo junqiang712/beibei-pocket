@@ -384,20 +384,39 @@ const sprite=(c,img,s,mirrored,col)=>{if(!img.photo){c.drawImage(img,-s/2,-s/2,s
  if(mirrored)c.scale(-1,1);const r=s*.42;c.save();c.beginPath();c.arc(0,0,r,0,6.283);c.clip();const iw=img.naturalWidth||1,ih=img.naturalHeight||1,k=2*r/Math.min(iw,ih);c.drawImage(img,-iw*k/2,-ih*k/2,iw*k,ih*k);c.restore();
  c.lineWidth=s*.035;c.strokeStyle='#fff';c.shadowColor=col;c.shadowBlur=30;c.beginPath();c.arc(0,0,r,0,6.283);c.stroke();c.shadowBlur=0};
 
-/* 解说：Mac 自带的中文女声 */
-let zhVoice=null;
-const pickVoice=()=>{const vs=speechSynthesis.getVoices().filter(v=>/^zh/i.test(v.lang));zhVoice=vs.find(v=>/Tingting|婷婷/.test(v.name))||vs.find(v=>/Meijia|美佳|Xiaoxiao|晓晓|Xiaoyi|普通话/.test(v.name))||vs.find(v=>/zh-CN/i.test(v.lang))||vs[0]||null};
+/* 解说：有豆包就用豆包（服务器把念过的句子存成 mp3）；没有就用电脑自带的中文语音，优先增强版 */
+let zhVoice=null,doubao=false;
+const pickVoice=()=>{const all=speechSynthesis.getVoices().filter(v=>/^zh/i.test(v.lang)&&!/HK|TW|yue/i.test(v.lang)),good=v=>/Enhanced|Premium|Natural|增强|高级|优化/i.test(v.name);
+ zhVoice=all.find(v=>good(v)&&/Tingting|婷婷|Lilian|Meijia|美佳|Xiaoxiao|晓晓|Yu-shu|语舒/.test(v.name))||all.find(good)||all.find(v=>/Tingting|婷婷/.test(v.name))||all.find(v=>/Meijia|美佳|Xiaoxiao|晓晓|Xiaoyi|普通话/.test(v.name))||all[0]||null};
 const hasTTS='speechSynthesis' in window;
 if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+fetch('/api/info').then(r=>r.json()).then(j=>{doubao=!!j.tts}).catch(()=>{});
 const utter=(t,rate=1.05)=>{const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';if(zhVoice)u.voice=zhVoice;u.rate=rate;u.pitch=1.2;return u};
-const speak=(lines,add)=>{if(!hasTTS)return;if(!add)speechSynthesis.cancel();for(const t of lines)speechSynthesis.speak(utter(t))};
+const ttsUrl=(t,r=1.05)=>`/api/tts?t=${encodeURIComponent(t)}&r=${Math.round(r*100)/100}`;
+const pre=(t,r)=>{if(doubao&&t)fetch(ttsUrl(t,r)).catch(()=>{})};
+const sysSay=(t,rate,done)=>{if(!hasTTS){done&&done();return}const u=utter(t,rate);if(done){u.onend=done;u.onerror=done}speechSynthesis.speak(u)};
+let cur=null,q=[],qBusy=false,ttsBad=0;
+const stopTalk=()=>{q=[];if(cur){const a=cur;cur=null;a.pause();a._end&&a._end()}if(hasTTS)speechSynthesis.cancel()};
+/* 念一句：豆包的 mp3 放不出来时，这一句改用系统语音 */
+const say1=(t,rate,done)=>{if(!doubao){sysSay(t,rate,done);return}
+ const a=new Audio(ttsUrl(t,rate));cur=a;let fin=false;
+ const end=()=>{if(fin)return;fin=true;ttsBad=0;if(cur===a)cur=null;done&&done()};a._end=end;a.onended=end;
+ a.onerror=()=>{if(fin)return;fin=true;if(cur===a)cur=null;if(++ttsBad>=3)doubao=false;sysSay(t,rate,done)};
+ a.play().catch(()=>a.onerror())};
+const pumpQ=()=>{if(qBusy||!q.length)return;qBusy=true;say1(q.shift(),1.05,()=>{qBusy=false;pumpQ()})};
+const speak=(lines,add)=>{if(!doubao){if(!hasTTS)return;if(!add)speechSynthesis.cancel();for(const t of lines)speechSynthesis.speak(utter(t));return}
+ if(!add)stopTalk();q.push(...lines);pumpQ()};
 /* 读一句并等它读完（读不出来时按时间走） */
 const read=(t,rate,min=600)=>new Promise(ok=>{const t0=performance.now(),done=()=>{clearTimeout(tm);const left=min-(performance.now()-t0);setTimeout(ok,Math.max(0,left))};
- const tm=setTimeout(done,1800+String(t).length*350);if(!hasTTS||!started)return;const u=utter(t,rate);u.onend=done;u.onerror=done;speechSynthesis.speak(u)});
+ const tm=setTimeout(done,(doubao?3500:1800)+String(t).length*350);if((!hasTTS&&!doubao)||!started)return;if(doubao)stopTalk();say1(t,rate,done)});
 
+/* 豆包：招式一来就先把要念的句子和字准备好，念的时候不用等 */
+const preCast=m=>{if(!doubao)return;const s=m.spec,foe=m.side==='red'?'blue':'red',d=m.def;pre(`${cardName(m.side)}使出了${s.name}！`);
+ const word=(n,py)=>{[...n].forEach((ch,i)=>{if(py&&py[i])pre(ch,.8)});pre(n,.85)};word(s.name,s.py);
+ if(d){pre(`${cardName(foe)}用${d.name}${SHARED.outcomeText(m.r||{})}`);if(m.r&&m.r.strong)pre(m.r.strong);word(d.name,d.py)}else pre(`${cardName(foe)}没有防守！`)};
 /* 认字：一个字一个字读，再把整个词读一遍 */
 const learnMoment=async(name,py)=>{const ts=tiles($('tiles'),name,py);if(!ts.length)return;
- if(hasTTS)speechSynthesis.cancel();$('learn').classList.add('on');await wait(350);
+ stopTalk();$('learn').classList.add('on');await wait(350);
  const chars=[...name].filter((ch,i)=>py&&py[i]);
  for(let i=0;i<ts.length;i++){ts.forEach(t=>t.classList.remove('on'));ts[i].classList.add('on');tone(660+i*110,880+i*110,.12,'triangle',.04);await read(chars[i],.8,650)}
  ts.forEach(t=>t.classList.add('on'));await read(name,.85,900);
@@ -468,7 +487,7 @@ const connect=()=>{const es=new EventSource('/events?role=screen');
  es.onmessage=e=>{const m=JSON.parse(e.data);
   if(m.type==='state'){const was=G&&G.phase;G=m;if(m.phase==='battle'&&was!=='battle'){koT=0;face('red');say('')}render();overSpeak()}
   else if(m.type==='start'){koT=0;face('red');say('');if(A3){const n=pickScene();A3.setScene(n);A3.intro();introUntil=performance.now()+2600;type(`来到了${ARENA3D.SCENES[n]}！`,started);setTimeout(()=>{lastKey='';render()},2700)}if(started)speak(['开始！红方先出招。'])}
-  else if(m.type==='cast'){queue.push(m);pump()}};
+  else if(m.type==='cast'){queue.push(m);preCast(m);pump()}};
  es.onopen=()=>{$('conn').textContent=''};es.onerror=()=>{$('conn').textContent='和服务器断开了，正在重连……'}};
 $('go').addEventListener('click',()=>{started=true;audio();$('start').hidden=true;speak(['欢迎来到大招工坊！']);if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})});
 requestAnimationFrame(frame);init3();

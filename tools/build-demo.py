@@ -185,9 +185,11 @@ s = sub("let started=false;const queue=[];", "let started=false;const queue=[];"
 # connect() → 直接处理本地消息
 s = re.sub(r"const connect=\(\)=>\{const es=new EventSource\('/events\?role=screen'\);\n es\.onmessage=e=>\{const m=JSON\.parse\(e\.data\);",
            "const handle=m=>{", s, count=1)
-s = sub("  else if(m.type==='cast'){queue.push(m);pump()}};\n es.onopen=()=>{$('conn').textContent=''};es.onerror=()=>{$('conn').textContent='和服务器断开了，正在重连……'}};",
-        "  else if(m.type==='cast'){queue.push(m);pump()}};", s)
+s = sub("  else if(m.type==='cast'){queue.push(m);preCast(m);pump()}};\n es.onopen=()=>{$('conn').textContent=''};es.onerror=()=>{$('conn').textContent='和服务器断开了，正在重连……'}};",
+        "  else if(m.type==='cast'){queue.push(m);preCast(m);pump()}};", s)
 s = sub("\nconnect();\n", "\nsync();\n", s)
+# 演示版没有服务器，也就没有豆包语音
+s = sub("fetch('/api/info').then(r=>r.json()).then(j=>{doubao=!!j.tts}).catch(()=>{});\n", '', s)
 s = sub("speak(['欢迎来到大招工坊！']);if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})});",
         "speak(['欢迎来到大招工坊！'])});", s)
 
