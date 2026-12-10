@@ -150,6 +150,13 @@ details form{margin-top:10px}
 .clock.run{animation:clock 3s linear forwards}
 @keyframes clock{to{transform:scaleX(0)}}
 .pw{font-size:40px;min-height:1.3em;text-align:center}
+.cnt{font:900 64px/1 var(--ui);color:var(--ink);min-height:64px}
+.taps{display:grid;gap:14px;width:100%;justify-items:center}.taps.two{grid-template-columns:1fr 1fr}
+.tcol{display:grid;gap:10px;justify-items:center;width:100%}
+.tcol .tapbtn{background:radial-gradient(circle at 35% 30%,#fff9 0 14%,transparent 15%),radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--sc) 55%,#fff),var(--sc) 70%);border:4px solid #1b2540;box-shadow:0 8px 0 #1b2540}
+.taps.two .tapbtn{width:min(42vw,190px);font-size:min(14vw,64px)}
+.tapbtn:disabled{opacity:.45;filter:grayscale(.5)}
+.tcol b{font:400 24px var(--kai)}
 /* 防守 */
 .defs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dfb{border:3px solid color-mix(in srgb,var(--c) 70%,#000);border-radius:20px;background:color-mix(in srgb,var(--c) 18%,#fff);padding:6px 4px 10px;font-size:min(8vw,34px);line-height:1.1;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000)}
@@ -301,8 +308,8 @@ header b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:min
   <section id="vTap" hidden>
     <div class="tapwrap">
       <p class="taphint" id="tapT"></p>
-      <div class="meter"><i id="tapBar"></i></div>
-      <button class="tapbtn" id="tapBtn" type="button">点！</button>
+      <div class="cnt" id="tapCount"></div>
+      <div class="taps" id="taps"></div>
       <div class="clock" id="tapClock"></div>
       <p class="pw" id="tapPw"></p>
     </div>
@@ -385,7 +392,7 @@ const drawIt=async(f,code,asDraft)=>{if(!f||magic)return;magic=true;const img=aw
 const moveBtns=(c,small)=>(c.moves||[]).map((m,i,a)=>small?`<span class="mv" style="--c:${(ELEM[m.element]||ELEM.fire).c[0]}">${rb(m.name,m.py||pyOf(m.name))}</span>`:`<button class="mv${i===a.length-1&&a.length>=8?' ult':''}" type="button" data-i="${i}" style="--c:${(ELEM[m.element]||ELEM.fire).c[0]}" aria-label="${esc(m.name)}"><em class="ty">${i===a.length-1&&a.length>=8?'大招':(ELEM[m.element]||ELEM.fire).n}</em>${rb(m.name,m.py||pyOf(m.name))}</button>`).join('');
 $('heroShot').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';drawIt(f,null,true)});
 $('draftX').addEventListener('click',()=>{draft=null;render()});
-$('moves').addEventListener('click',e=>{const b=e.target.closest('.mv');if(b)startTap('atk',{move:+b.dataset.i})});
+$('moves').addEventListener('click',e=>{const b=e.target.closest('.mv');if(b)castNow({move:+b.dataset.i})});
 $('drawReg').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';drawIt(f,pending)});
 $('reshot').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const img=await loadFile(f);regPhoto=crop(img,img.width,img.height);$('regImg').src=regPhoto;$('regImg').hidden=false});
 $('codeF').addEventListener('submit',e=>{e.preventDefault();const v=$('codeI').value.trim();if(v){$('codeI').value='';got(v,null)}});
@@ -430,34 +437,48 @@ $('slots').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b)
 $('modeBtn').addEventListener('click',()=>choose(both()?'red':'both'));
 
 /* ---------- 点点点：3 秒里点得越快越用力 ---------- */
-let tapping=null;
-const startTap=(kind,payload)=>{if(tapping||busy)return;tapping={kind,payload,taps:0,t0:0};stopMic();$('vCtl').hidden=true;
- $('tapT').textContent=kind==='atk'?'快点点点！越快越用力':'快点点点！用力挡住';$('tapBar').style.width='0';$('tapPw').textContent='';
- const ck=$('tapClock');ck.classList.remove('run');void ck.offsetWidth;show('vTap');navigator.vibrate&&navigator.vibrate(40);
- tapping.auto=setTimeout(()=>beginTap(),2500)};
-const beginTap=()=>{const t=tapping;if(!t||t.t0)return;clearTimeout(t.auto);t.t0=performance.now();$('tapClock').classList.add('run');t.end=setTimeout(finishTap,3000)};
+/* 两边都选好了招和防守，服务器给一个同一时刻：倒数 3 秒，然后两边手机一起出现泡泡，一起点 3 秒 */
+let tapping=null,tapDone='';
 const word=p=>p>=1.4?'超级用力！':p>=1.1?'好用力！':p>=.85?'用力！':'再快一点就好了';
-const finishTap=async()=>{const t=tapping;if(!t)return;tapping=null;const pw=t.kind==='atk'?SHARED.atkPower(t.taps):SHARED.defPower(t.taps);
- $('tapPw').textContent=word(t.kind==='atk'?pw:pw+.2);navigator.vibrate&&navigator.vibrate([80,40,160]);
- if(t.kind==='atk')await castNow({...t.payload,taps:t.taps});else await defendNow({...t.payload,taps:t.taps});
- setTimeout(render,900)};
-$('tapBtn').addEventListener('pointerdown',e=>{e.preventDefault();const t=tapping;if(!t)return;if(!t.t0)beginTap();t.taps++;
- $('tapBar').style.width=Math.min(100,t.taps/22*100)+'%';const b=$('tapBtn');b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');navigator.vibrate&&navigator.vibrate(8)});
-$('tapBtn').addEventListener('contextmenu',e=>e.preventDefault());
+const startDuel=b=>{const key=b.side+':'+b.tapAt;if(tapping||tapDone===key)return false;const ss=(b.need||[]).filter(s=>both()||s===side);if(!ss.length)return false;
+ const off=(b.now||Date.now())-Date.now(),at=b.tapAt-off,end=b.tapEnd-off;
+ tapping={key,ss,atk:b.side,taps:Object.fromEntries(ss.map(s=>[s,0])),open:false};stopMic();$('vCtl').hidden=true;
+ const role=s=>s===b.side?'进攻':'防守';
+ setTop(ss.length>1?b.side:ss[0],ss.length>1?'一起点！':SN[ss[0]]+role(ss[0]));
+ $('tapT').textContent=ss.length>1?'两个人一起点泡泡！':ss[0]===b.side?'一起点泡泡！越快大招越厉害':'一起点泡泡！越快挡得越好';
+ $('taps').classList.toggle('two',ss.length>1);
+ $('taps').innerHTML=ss.map(s=>`<div class="tcol" style="--sc:${SC[s]}">${ss.length>1?`<b>${AB[s]} · ${role(s)}</b>`:''}<div class="meter"><i data-m="${s}"></i></div><button class="tapbtn" type="button" data-s="${s}" disabled>${ss.length>1?AB[s]:'点！'}</button></div>`).join('');
+ $('tapPw').textContent='';const ck=$('tapClock');ck.style.transition='none';ck.style.transform='scaleX(1)';
+ show('vTap');navigator.vibrate&&navigator.vibrate([60,60,60]);
+ const tick=()=>{const t=tapping;if(!t||t.key!==key)return;const now=Date.now();
+  if(now<at)$('tapCount').textContent=Math.ceil((at-now)/1000);
+  else if(now<end){if(!t.open){t.open=true;$('tapCount').textContent='点！';$('taps').querySelectorAll('.tapbtn').forEach(x=>x.disabled=false);navigator.vibrate&&navigator.vibrate(200);
+    void ck.offsetWidth;ck.style.transition=`transform ${end-now}ms linear`;ck.style.transform='scaleX(0)'}}
+  else{finishDuel();return}
+  t.tm=setTimeout(tick,60)};
+ tick();return true};
+const finishDuel=async()=>{const t=tapping;if(!t)return;tapping=null;tapDone=t.key;clearTimeout(t.tm);$('tapCount').textContent='';
+ $('taps').querySelectorAll('.tapbtn').forEach(x=>x.disabled=true);
+ $('tapPw').textContent=t.ss.map(s=>(t.ss.length>1?AB[s]+' ':'')+word(s===t.atk?SHARED.atkPower(t.taps[s]):SHARED.defPower(t.taps[s])+.2)).join('　');
+ navigator.vibrate&&navigator.vibrate([80,40,160]);
+ await Promise.all(t.ss.map(s=>post('/api/tap',{taps:t.taps[s]},s)));setTimeout(render,1200)};
+$('taps').addEventListener('pointerdown',e=>{const b=e.target.closest('.tapbtn');if(!b)return;e.preventDefault();const t=tapping;if(!t||!t.open||b.disabled)return;const s=b.dataset.s;t.taps[s]++;
+ $('taps').querySelector(`[data-m="${s}"]`).style.width=Math.min(100,t.taps[s]/22*100)+'%';b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');navigator.vibrate&&navigator.vibrate(8)});
+$('taps').addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- 出招 ---------- */
-const castNow=async b=>{busy=true;const r=await post('/api/cast',b);busy=false;if(r.error)toast(r.error);else toast('看大屏幕！',2000)};
-$('castF').addEventListener('submit',e=>{e.preventDefault();const v=$('castI').value.trim();if(!v)return;$('castI').value='';$('castI').blur();startTap('atk',{text:v})});
+const castNow=async b=>{if(busy)return;stopMic();busy=true;const r=await post('/api/cast',b);busy=false;if(r.error)toast(r.error);else toast('选好啦！等对手选防守',2200)};
+$('castF').addEventListener('submit',e=>{e.preventDefault();const v=$('castI').value.trim();if(!v)return;$('castI').value='';$('castI').blur();castNow({text:v})});
 const renderBig=()=>{$('els').innerHTML=Object.entries(ELEM).map(([k,v])=>`<button class="bigc" type="button" data-e="${k}" style="--c:${v.c[0]}" aria-label="${v.n}">${CATA?rb(v.n,[CATA.elements[k].py]):v.n}</button>`).join('')};renderBig();
-$('els').addEventListener('click',e=>{const b=e.target.closest('.bigc');if(!b)return;const ids=CAT.map((c,i)=>c[0]===b.dataset.e?i:-1).filter(i=>i>=0);startTap('atk',{cat:ids[Math.floor(Math.random()*ids.length)]})});
+$('els').addEventListener('click',e=>{const b=e.target.closest('.bigc');if(!b)return;const ids=CAT.map((c,i)=>c[0]===b.dataset.e?i:-1).filter(i=>i>=0);castNow({cat:ids[Math.floor(Math.random()*ids.length)]})});
 
 /* ---------- 防守 ---------- */
 let defList=[],defKey='';
-const defendNow=async b=>{busy=true;const r=await post('/api/defend',b);busy=false;if(r.error)toast(r.error);else toast(`${r.name}！看大屏幕！`,2200)};
+const defendNow=async b=>{if(busy)return;stopMic();busy=true;const r=await post('/api/defend',b);busy=false;if(r.error)toast(r.error);else toast(`${r.name}！准备点泡泡`,2200)};
 const renderDefs=el=>{defList=SHARED.suggestDefs(el,4);$('defs').innerHTML=defList.map(d=>`<button class="dfb" type="button" data-id="${d.id}" style="--c:${ELEM[d.el].c[0]}" aria-label="${d.name}"><em class="ty">${ELEM[d.el].n}</em>${rb(d.name,pyOf(d.name))}</button>`).join('')};
-$('defs').addEventListener('click',e=>{const b=e.target.closest('.dfb');if(b)startTap('def',{id:b.dataset.id})});
+$('defs').addEventListener('click',e=>{const b=e.target.closest('.dfb');if(b)defendNow({id:b.dataset.id})});
 $('moreDefs').addEventListener('click',()=>renderDefs(G&&G.busy&&G.busy.el));
-$('defF').addEventListener('submit',e=>{e.preventDefault();const v=$('defI').value.trim();if(!v)return;$('defI').value='';$('defI').blur();startTap('def',{text:v})});
+$('defF').addEventListener('submit',e=>{e.preventDefault();const v=$('defI').value.trim();if(!v)return;$('defI').value='';$('defI').blur();defendNow({text:v})});
 
 /* ---------- 话筒：按住说话，松开就出招或防守 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -467,7 +488,7 @@ if(SR&&window.isSecureContext){for(const id of ['mic','mic2']){const btn=$(id),o
  const start=e=>{e.preventDefault();if(live||busy||tapping)return;heard='';micFor=btn.dataset.for;rec=new SR();rec.lang='zh-CN';rec.interimResults=true;rec.continuous=true;
   rec.onresult=ev=>{let f='',p='';for(const r of ev.results)(r.isFinal?(f+=r[0].transcript):(p+=r[0].transcript));heard=f+p;out.textContent=heard?`「${heard}」`:''};
   rec.onerror=ev=>{if(ev.error==='not-allowed')toast('麦克风没打开，可以打字或点按钮')};
-  rec.onend=()=>{const was=live;live=false;btn.classList.remove('live');const t=heard.trim();if(was&&t)startTap(micFor,{text:t});else if(was)out.textContent='没听清，再按住说一次'};
+  rec.onend=()=>{const was=live;live=false;btn.classList.remove('live');const t=heard.trim();if(was&&t)(micFor==='atk'?castNow:defendNow)({text:t});else if(was)out.textContent='没听清，再按住说一次'};
   try{rec.start();live=true;btn.classList.add('live');out.textContent='我在听……';navigator.vibrate&&navigator.vibrate(30)}catch(err){toast('麦克风暂时用不了')}};
  const stop=e=>{e.preventDefault();if(rec&&live)setTimeout(()=>{try{rec.stop()}catch(err){}},350)};
  btn.addEventListener('pointerdown',start);for(const ev of ['pointerup','pointercancel','pointerleave'])btn.addEventListener(ev,stop);
@@ -552,7 +573,7 @@ const wait=(card,t,extra)=>{$('cpuBox').hidden=$('cpuOff').hidden=true;$('mePic'
 const renderDraft=()=>{$('draftBox').hidden=!draft;$('heroBtn').hidden=!!draft;if(!draft)return;const c=draft.card,k=c.name+c.moves.length;
  if($('draftBox').dataset.k!==k){$('draftBox').dataset.k=k;$('draftPic').innerHTML=picOf(c);$('draftName').innerHTML=rb(c.name,c.py||pyOf(c.name));$('draftMoves').innerHTML=moveBtns(c,1)}
  $('scanT').textContent=`扫${c.name}的二维码`};
-const hud=()=>{const h=$('hud'),me=side==='red'||side==='blue'?side:G&&G.turn,c=G&&me&&G.card[me],on=!!(c&&G.phase==='battle'&&G.hp);h.classList.toggle('on',on);if(!on)return;
+const hud=()=>{if(G&&G.busy&&G.busy.stage==='play'&&$('hud').classList.contains('on'))return;const h=$('hud'),me=side==='red'||side==='blue'?side:G&&G.turn,c=G&&me&&G.card[me],on=!!(c&&G.phase==='battle'&&G.hp);h.classList.toggle('on',on);if(!on)return;
  const e=ELEM[c.element]||ELEM.fire,f=Math.max(0,G.hp[me])/160;h.innerHTML=`<span class="eb" style="--c:${e.c[0]}">${e.n}</span>体力<span class="hb"><i class="${f<=.25?'low':f<=.5?'mid':''}" style="width:${f*100}%"></i></span>${Math.round(G.hp[me])}`};
 const render=()=>{render0();ctl();hud()};
 const render0=()=>{if(!side){show('vSide');setTop(null,'大招工坊');return}if(magic){show('vMagic');return}if(tapping)return;
@@ -581,6 +602,7 @@ const render0=()=>{if(!side){show('vSide');setTop(null,'大招工坊');return}if
    const k=c.name+t;if($('ask').dataset.k!==k){$('ask').dataset.k=k;$('ask').innerHTML=rb(c.name+'要怎么做？',[...(c.py||[]),'yào','zěn','me','zuò',''])}
    if(lastTurn!==t+G.hp.red+G.hp.blue){navigator.vibrate&&navigator.vibrate([100,60,100]);$('heard').textContent=''}lastTurn=t+G.hp.red+G.hp.blue}
   else{setTop(side,SN[side]);wait(G.card[side],G.cpu===G.turn?'电脑在想招……':'等一等')}return}
+ if(b.stage==='tap'&&startDuel(b))return;
  const ds=other(b.side);
  if(b.stage==='defend'&&(B||side===ds)){const c=G.card[ds],a=G.card[b.side];setTop(ds,(B?AB[ds]+' · ':'')+SN[ds]+' 防守');show('vDef');
   const k=b.side+b.name+b.until;if(wasDef!==k){wasDef=k;$('heard2').textContent='';renderDefs(b.el);navigator.vibrate&&navigator.vibrate([200,80,200]);
@@ -588,7 +610,7 @@ const render0=()=>{if(!side){show('vSide');setTop(null,'大招工坊');return}if
    const left=Math.max(0,b.until-Date.now()),ck=$('defClock');ck.style.transition='none';ck.style.transform='scaleX(1)';void ck.offsetWidth;ck.style.transition=`transform ${left}ms linear`;ck.style.transform='scaleX(0)'}
   return}
  const mineAtk=!B&&side===b.side;setTop(B?b.side:side,B?'一部手机':SN[side]);
- wait(G.card[B?b.side:side],b.stage==='design'?'想大招……':b.stage==='defend'&&mineAtk?'等对手防守……':b.stage==='thinking'?'在想怎么防……':'看大屏！')};
+ wait(G.card[B?b.side:side],b.stage==='design'?'想大招……':b.stage==='defend'&&mineAtk?'等对手防守……':b.stage==='thinking'?'在想怎么防……':b.stage==='tap'?((b.need||[]).length?'对手在点泡泡……':'看大屏！'):'看大屏！')};
 
 let es=null;
 const connect=()=>{if(es)es.close();es=new EventSource(`/events?role=phone&side=${side}`);

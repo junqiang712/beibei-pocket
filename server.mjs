@@ -59,7 +59,7 @@ const CATALOG = { elements: Object.fromEntries(Object.entries(SHARED.ELEM).map((
   py: Object.fromEntries([...SHARED.C.map(c => c.name), ...SHARED.DEFS.map(d => d.name)].map(n => [n, py(n)])) };
 const other = s => (s === 'red' ? 'blue' : 'red');
 const SIDES = ['red', 'blue'];
-const pub = () => ({ type: 'state', camp: campPub(), cpu: G.cpu, level: G.level, phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: { red: withPy(G.card.red), blue: withPy(G.card.blue) }, learned: G.learned, busy: G.busy && { side: G.busy.side, text: G.busy.text, stage: G.busy.stage, name: G.busy.spec && G.busy.spec.name, py: G.busy.spec && G.busy.spec.py, el: G.busy.spec && G.busy.spec.element, until: G.busy.until, defText: G.busy.defText }, winner: G.winner, wins: G.wins, claude: !!claude || altOn, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
+const pub = () => ({ type: 'state', camp: campPub(), cpu: G.cpu, level: G.level, phase: G.phase, turn: G.turn, hp: G.hp, max: MAX, card: { red: withPy(G.card.red), blue: withPy(G.card.blue) }, learned: G.learned, busy: G.busy && { side: G.busy.side, text: G.busy.text, stage: G.busy.stage, name: G.busy.spec && G.busy.spec.name, py: G.busy.spec && G.busy.spec.py, el: G.busy.spec && G.busy.spec.element, until: G.busy.until, defText: G.busy.defText, defName: G.busy.defName, defEl: G.busy.def && G.busy.def.el, tapAt: G.busy.tapAt, tapEnd: G.busy.tapEnd, need: G.busy.need, now: Date.now() }, winner: G.winner, wins: G.wins, claude: !!claude || altOn, phones: phonesOnline(), screen: clients.some(c => c.role === 'screen') });
 
 /* ---------- SSE ---------- */
 let clients = [];
@@ -221,8 +221,8 @@ const finishCast = id => {
   else G.turn = other(side);
   sync();
 };
-/* 出招分三步：设计招式 → 等对手防守（对手手机上说或点一种防守，再点点点）→ 结算并让大屏播放 */
-const DEF_WAIT = 25000;
+/* 出招分四步：进攻方选招 → 防守方选防守 → 两边同时点泡泡（倒数后一起点 3 秒）→ 结算并让大屏播放 */
+const DEF_WAIT = 25000, TAP_LEAD = 3000, TAP_LEN = 3000;
 const cast = async (side, { text, cat, move, taps }) => {
   if (G.phase !== 'battle') return { error: '还没开始对战哦，两边都选好卡就开始啦' };
   if (G.busy) return { error: '大招正在放，等一下下' };
@@ -241,9 +241,10 @@ const cast = async (side, { text, cat, move, taps }) => {
   spec.py = py(spec.name);
   const base = Math.round(SHARED.atkBase(spec.creativity));
   const foe = other(side);
-  Object.assign(G.busy, { stage: 'defend', spec, base, ap: Math.round(SHARED.atkPower(+taps) * (G.camp && G.camp.side === side && G.camp.bonus || 1) * 100) / 100, until: Date.now() + DEF_WAIT });
-  // 对手没有手机时不用等
-  G.busy.timer = setTimeout(() => settle(id, null, 1), hasPhone(foe) || foe === G.cpu ? DEF_WAIT + 400 : 1200);
+  Object.assign(G.busy, { stage: 'defend', spec, base, taps: {}, until: Date.now() + DEF_WAIT });
+  if (side === G.cpu) G.busy.taps[side] = +taps || 0;
+  // 对手没有手机时不用等；时间到还没选防守，就只有进攻方点泡泡
+  G.busy.timer = setTimeout(() => duel(id, null), hasPhone(foe) || foe === G.cpu ? DEF_WAIT + 400 : 1200);
   if (foe === G.cpu) cpuDefend(id);
   sync();
   return { ok: true, name: spec.name };
@@ -269,15 +270,40 @@ const defend = async (side, { id: defId, text, taps }) => {
   text = String(text || '').trim().slice(0, 40);
   let def = SHARED.defById(defId);
   if (!def && !text) return { error: '说一个防守办法吧' };
+  clearTimeout(G.busy.timer);
   G.busy.stage = 'thinking'; G.busy.defText = def ? def.name : text; sync();
+  if (side === G.cpu) G.busy.taps[side] = +taps || 0;
   if (!def) def = await chooseDef(G.card[side].name, G.busy.spec.name, text);
-  settle(bid, def, SHARED.defPower(+taps));
+  duel(bid, def);
   return { ok: true, name: def.name };
 };
-const settle = (id, def, dp) => {
+/* 两边都选好了：一起倒数，然后两边手机同时出现泡泡，一起点 */
+const duel = (id, def) => {
+  const b = G.busy;
+  if (!b || b.id !== id || (b.stage !== 'defend' && b.stage !== 'thinking')) return;
+  clearTimeout(b.timer);
+  b.def = def; b.defName = def ? def.name : null;
+  b.need = [b.side, def && other(b.side)].filter(s => s && s !== G.cpu && b.taps[s] == null && (hasPhone(s) || s === b.side));
+  if (!b.need.length) return settle(id);
+  b.stage = 'tap'; b.tapAt = Date.now() + TAP_LEAD; b.tapEnd = b.tapAt + TAP_LEN;
+  b.timer = setTimeout(() => settle(id), TAP_LEAD + TAP_LEN + 2500);
+  sync();
+};
+const tap = (side, { taps }) => {
+  const b = G.busy;
+  if (!b || b.stage !== 'tap') return { error: '现在不用点' };
+  if (!b.need.includes(side)) return { ok: true };
+  b.taps[side] = Math.max(0, Math.min(60, Math.round(+taps || 0)));
+  b.need = b.need.filter(s => s !== side);
+  if (!b.need.length) settle(b.id); else sync();
+  return { ok: true };
+};
+const settle = id => {
   if (!G.busy || G.busy.id !== id || G.busy.stage === 'play') return;
   clearTimeout(G.busy.timer);
-  const { side, spec, base, ap } = G.busy, foe = other(side), prev = { ...G.hp };
+  const { side, spec, base, taps = {} } = G.busy, def = G.busy.def || null, foe = other(side), prev = { ...G.hp };
+  const ap = Math.round(SHARED.atkPower(taps[side] || 0) * (G.camp && G.camp.side === side && G.camp.bonus || 1) * 100) / 100;
+  const dp = def ? SHARED.defPower(taps[foe] || 0) : 1;
   const r = SHARED.resolve(spec, base, ap, def, dp);
   G.hp[foe] = Math.max(0, G.hp[foe] - r.dmg);
   if (G.hp[foe] > 0) G.hp[foe] = Math.min(MAX, G.hp[foe] + r.heal); else r.heal = 0;
@@ -403,11 +429,11 @@ const cpuDefend = id => {
   setTimeout(() => {
     if (!G.busy || G.busy.id !== id || G.busy.stage !== 'defend') return;
     const me = other(G.busy.side), taps = Math.round(rnd(L.taps)), dp = SHARED.defPower(taps);
-    if (Math.random() >= L.defend) return settle(id, null, 1);  // 没来得及防
+    if (Math.random() >= L.defend) return duel(id, null);  // 没来得及防
     const opts = SHARED.suggestDefs(G.busy.spec.element, 4);
     let def = opts[Math.floor(Math.random() * opts.length)];
     if (Math.random() < L.smart) {  // 聪明一点：试一试哪种防守最划算
-      const { spec, base, ap } = G.busy;
+      const { spec, base } = G.busy, ap = SHARED.atkPower(G.busy.taps[G.busy.side] ?? 15);
       const cost = d => { let t = 0; for (let i = 0; i < 6; i++) { const r = SHARED.resolve(spec, base, ap, d, dp); t += r.dmg - (r.heal || 0) - (r.back || 0); } return t; };
       def = opts.reduce((b, d) => (cost(d) < cost(b) ? d : b));
     }
@@ -537,6 +563,10 @@ const handler = async (req, res) => {
       if (p === '/api/defend') {
         if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
         return json(res, 200, await defend(side, b));
+      }
+      if (p === '/api/tap') {
+        if (!side) return json(res, 400, { error: '先选红方还是蓝方' });
+        return json(res, 200, tap(side, b));
       }
       if (p === '/api/done') { finishCast(+b.id); return json(res, 200, { ok: true }); }
       if (p === '/api/again') {

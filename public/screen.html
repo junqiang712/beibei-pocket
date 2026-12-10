@@ -447,8 +447,8 @@ const preCast=m=>{if(!doubao)return;const s=m.spec,foe=m.side==='red'?'blue':'re
 const learnMoment=async(name,py)=>{const ts=tiles($('tiles'),name,py);if(!ts.length)return;
  stopTalk();$('learn').classList.add('on');await wait(350);
  const chars=[...name].filter((ch,i)=>py&&py[i]);
- for(let i=0;i<ts.length;i++){ts.forEach(t=>t.classList.remove('on'));ts[i].classList.add('on');tone(660+i*110,880+i*110,.12,'triangle',.04);await read(chars[i],.8,650)}
- ts.forEach(t=>t.classList.add('on'));await read(name,.85,900);
+ for(let i=0;i<ts.length;i++){ts.forEach(t=>t.classList.remove('on'));ts[i].classList.add('on');tone(660+i*110,880+i*110,.12,'triangle',.04);await read(chars[i],.8,1000)}
+ ts.forEach(t=>t.classList.add('on'));await read(name,.85,2000);
  $('learn').classList.remove('on');await wait(300)};
 
 /* 出招 */
@@ -462,12 +462,12 @@ const card=side=>G&&G.card[side];
 const cardName=side=>card(side)?card(side).name:SIDE[side].n;
 const hpUI=hp=>{for(const s of ['red','blue']){const el=$('hp'+SIDE[s].k),f=hp[s]/MAX;$('hn'+SIDE[s].k).textContent=Math.max(0,Math.round(hp[s]))+' / '+MAX;el.style.width=f*100+'%';el.className=f<=.25?'low':f<=.5?'mid':''}};
 let playing=null;
-const say2=async(t,ms)=>{await type(t);await wait(ms||600+[...t].length*160)};
+const say2=async(t,ms)=>{await type(t);await wait(ms||1300+[...t].length*220)};
 const play=async m=>{playing=m.id;render();const s={...m.spec},side=m.side,foe=side==='red'?'blue':'red',d=m.def,r=m.r||{dmg:0,outcome:'none'},ap=m.ap||1;face(side);koT=0;charge(false);dodgeT=0;
  s.size=Math.min(3,s.size*(.75+ap*.3));s.count=Math.max(1,Math.min(3,Math.round(s.count*(.6+ap*.4))));
  const st=document.documentElement.style;st.setProperty('--c1',s.colors[0]);st.setProperty('--c2',s.colors[1]);st.setProperty('--c3',s.colors[2]);
  await type(`${cardName(side)}使出了${s.name}！`);aura=1.6+ap*.5;auraCol=s.colors[1];noise(.6,400,4000,.35);tone(220,880,.5,'square',.05);
- await wait(900);dimBg(true);
+ await wait(1400+[...s.name].length*250);dimBg(true);
  const l=L();S.lunge=clock;tone(600,120,1.2,'sawtooth',.05);amb(s.element,l);
  const [tx,ty]=EC(l);$('tint').style.background=`radial-gradient(ellipse at ${tx/W*100}% ${ty/H*100}%,${s.colors[0]}55,transparent 70%)`;
  SH[s.shape](s,l);if(s.shape2!=='none')at(.25,()=>SH[s.shape2]({...s,size:Math.max(1,s.size-.5),count:Math.max(1,s.count-1)},l));
@@ -508,7 +508,7 @@ const render=()=>{if(!G)return;
   $('winTiles').innerHTML=L.map(x=>tile(x.ch,x.py)).join('')}
  campBadge();if(!$('vs').hidden)fillVS();
  if(G.phase==='battle'&&!playing){const who=G.busy?G.busy.side:G.turn,key=(G.busy?'b'+G.busy.stage:'t')+who+G.hp.red+G.hp.blue;
-  if(key!==lastKey&&performance.now()>introUntil){lastKey=key;type(!G.busy?`${cardName(who)}要怎么做？`:G.busy.stage==='design'?`${cardName(who)}在想大招……`:G.busy.stage==='play'?`${cardName(who)}使出了${G.busy.name||'大招'}！`:`${cardName(who)}要使出${G.busy.name||'大招'}了！${cardName(who==='red'?'blue':'red')}怎么防？`,started)}}
+  if(key!==lastKey&&performance.now()>introUntil){lastKey=key;type(!G.busy?`${cardName(who)}要怎么做？`:G.busy.stage==='design'?`${cardName(who)}在想大招……`:G.busy.stage==='play'?`${cardName(who)}使出了${G.busy.name||'大招'}！`:G.busy.stage==='tap'?`${G.busy.name||'大招'}${G.busy.defName?'对'+G.busy.defName:''}！一起点泡泡！`:`${cardName(who)}要使出${G.busy.name||'大招'}了！${cardName(who==='red'?'blue':'red')}怎么防？`,started)}}
  if(G.phase==='battle'&&G.busy&&!playing){face(G.busy.side);say(`「${G.busy.text}」`);charge(true)}
  else if(!G.busy){charge(false);if(!playing)say('')}};
 let lastOver='',lastKey='',flashK='',flashUntil=0;
