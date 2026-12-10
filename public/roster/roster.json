@@ -325,5 +325,986 @@
     "shout": "雷电大爆炸！"
    }
   ]
+ },
+ {
+  "code": "88156152",
+  "card": "2-3-012 EN",
+  "name": "闪电鳗",
+  "element": "electric",
+  "look": {
+   "id": "custom",
+   "name": "闪电鳗",
+   "element": "electric",
+   "body": "#3c7a91",
+   "belly": "#f5e7a6",
+   "dark": "#1d3c4a",
+   "shape": [
+    34,
+    32
+   ],
+   "ears": "none",
+   "extra": "flame",
+   "mark": "spots",
+   "ring": 1,
+   "eyes": [
+    47,
+    64,
+    73,
+    64,
+    6
+   ],
+   "desc": "在水里游来游去、会放电的小鳗鱼",
+   "extras": [
+    "fins",
+    "tail",
+    "antenna"
+   ]
+  },
+  "moves": [
+   {
+    "name": "电光一甩",
+    "element": "electric",
+    "shout": "甩一下，电一下！",
+    "shape": "slash",
+    "shape2": "none",
+    "particle": "spark",
+    "colors": [
+     "#ffd23f",
+     "#fff3b0",
+     "#ffffff"
+    ],
+    "size": 1,
+    "count": 1,
+    "creativity": 6
+   },
+   {
+    "name": "鳗鳗游",
+    "element": "water",
+    "shout": "游呀游！",
+    "shape": "wave",
+    "shape2": "none",
+    "particle": "bubble",
+    "colors": [
+     "#1f8fb8",
+     "#7fe0ff",
+     "#ffffff"
+    ],
+    "size": 1,
+    "count": 2,
+    "creativity": 6
+   },
+   {
+    "name": "小电珠",
+    "element": "electric",
+    "shout": "小电珠，飞！",
+    "shape": "orbs",
+    "shape2": "none",
+    "particle": "spark",
+    "colors": [
+     "#ffe14d",
+     "#fff8c4",
+     "#ffffff"
+    ],
+    "size": 1,
+    "count": 3,
+    "creativity": 6
+   },
+   {
+    "name": "噼啪尾巴",
+    "element": "electric",
+    "shout": "噼里啪啦！",
+    "shape": "chain",
+    "shape2": "none",
+    "particle": "spark",
+    "colors": [
+     "#f5c400",
+     "#fff27a",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 1,
+    "creativity": 7
+   },
+   {
+    "name": "电网罩",
+    "element": "electric",
+    "shout": "电网罩住你！",
+    "shape": "holy",
+    "shape2": "none",
+    "particle": "spark",
+    "colors": [
+     "#ffd23f",
+     "#9ff0ff",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 2,
+    "creativity": 7
+   },
+   {
+    "name": "雷电漩涡",
+    "element": "thunder",
+    "shout": "转转转，雷电转！",
+    "shape": "vortex",
+    "shape2": "none",
+    "particle": "spark",
+    "colors": [
+     "#7a5cff",
+     "#ffe14d",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 2,
+    "creativity": 8
+   },
+   {
+    "name": "大电炮",
+    "element": "electric",
+    "shout": "大电炮，轰！",
+    "shape": "comet",
+    "shape2": "none",
+    "particle": "spark",
+    "colors": [
+     "#ffb800",
+     "#fff06a",
+     "#ffffff"
+    ],
+    "size": 3,
+    "count": 1,
+    "creativity": 8
+   },
+   {
+    "name": "超级雷暴",
+    "element": "thunder",
+    "shout": "超级雷暴来啦！",
+    "shape": "bolt",
+    "shape2": "explosion",
+    "particle": "spark",
+    "colors": [
+     "#5a3cff",
+     "#ffe14d",
+     "#ffffff"
+    ],
+    "size": 3,
+    "count": 3,
+    "creativity": 10
+   }
+  ]
+ },
+ {
+  "code": "53073452",
+  "card": "2-3-023 EN",
+  "name": "钢石宝",
+  "element": "earth",
+  "look": {
+   "id": "custom",
+   "name": "钢石宝",
+   "element": "earth",
+   "body": "#9aa5ba",
+   "belly": "#dde2ec",
+   "dark": "#566078",
+   "shape": [
+    34,
+    32
+   ],
+   "ears": "horns",
+   "extra": "leaf",
+   "mark": "stripes",
+   "ring": 1,
+   "eyes": [
+    47,
+    64,
+    73,
+    64,
+    6
+   ],
+   "desc": "像石头一样硬的大块头，其实很温柔",
+   "extras": [
+    "spikes"
+   ]
+  },
+  "moves": [
+   {
+    "name": "石头滚滚",
+    "element": "earth",
+    "shout": "滚呀滚！",
+    "shape": "boulder",
+    "shape2": "none",
+    "particle": "rock",
+    "colors": [
+     "#8a7458",
+     "#c9b28a",
+     "#f2e6cc"
+    ],
+    "size": 1,
+    "count": 2,
+    "creativity": 6
+   },
+   {
+    "name": "铁尾巴",
+    "element": "earth",
+    "shout": "铁尾巴，甩！",
+    "shape": "slash",
+    "shape2": "none",
+    "particle": "shard",
+    "colors": [
+     "#8d97ab",
+     "#d4dae6",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 1,
+    "creativity": 6
+   },
+   {
+    "name": "钢铁拳",
+    "element": "earth",
+    "shout": "钢铁拳，砰！",
+    "shape": "meteor",
+    "shape2": "none",
+    "particle": "shard",
+    "colors": [
+     "#6f7a90",
+     "#c2c9d6",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 1,
+    "creativity": 7
+   },
+   {
+    "name": "沙子旋风",
+    "element": "wind",
+    "shout": "沙子飞起来！",
+    "shape": "tornado",
+    "shape2": "none",
+    "particle": "dot",
+    "colors": [
+     "#c9a86a",
+     "#f0dcae",
+     "#fff8e6"
+    ],
+    "size": 2,
+    "count": 2,
+    "creativity": 7
+   },
+   {
+    "name": "石墙冲",
+    "element": "earth",
+    "shout": "石墙冲出来！",
+    "shape": "pillar",
+    "shape2": "none",
+    "particle": "rock",
+    "colors": [
+     "#7a6a55",
+     "#b8a68a",
+     "#efe4cf"
+    ],
+    "size": 2,
+    "count": 2,
+    "creativity": 7
+   },
+   {
+    "name": "大地震",
+    "element": "earth",
+    "shout": "地面摇一摇！",
+    "shape": "quake",
+    "shape2": "none",
+    "particle": "rock",
+    "colors": [
+     "#7a5a3a",
+     "#c49a6a",
+     "#f5e2c4"
+    ],
+    "size": 2,
+    "count": 3,
+    "creativity": 8
+   },
+   {
+    "name": "大石块",
+    "element": "earth",
+    "shout": "大石块掉下来！",
+    "shape": "boulder",
+    "shape2": "meteor",
+    "particle": "rock",
+    "colors": [
+     "#6b5a48",
+     "#a8957a",
+     "#e8dcc6"
+    ],
+    "size": 3,
+    "count": 1,
+    "creativity": 8
+   },
+   {
+    "name": "山崩地裂",
+    "element": "earth",
+    "shout": "山崩地裂！",
+    "shape": "quake",
+    "shape2": "explosion",
+    "particle": "rock",
+    "colors": [
+     "#5a4430",
+     "#b88a5a",
+     "#ffe8c0"
+    ],
+    "size": 3,
+    "count": 3,
+    "creativity": 10
+   }
+  ]
+ },
+ {
+  "code": "95631342",
+  "card": "2-1-034 EN",
+  "name": "树鼓宝",
+  "element": "wind",
+  "look": {
+   "id": "custom",
+   "name": "树鼓宝",
+   "element": "wind",
+   "body": "#7a5a46",
+   "belly": "#e3cfb0",
+   "dark": "#2f7d3a",
+   "shape": [
+    34,
+    32
+   ],
+   "ears": "round",
+   "extra": "flame",
+   "mark": "belly",
+   "ring": 1,
+   "eyes": [
+    47,
+    64,
+    73,
+    64,
+    6
+   ],
+   "desc": "头顶长树叶、最爱敲树鼓的森林小勇士",
+   "extras": [
+    "leaf"
+   ]
+  },
+  "moves": [
+   {
+    "name": "树叶飞飞",
+    "element": "wind",
+    "shout": "树叶飞飞！",
+    "shape": "blades",
+    "shape2": "none",
+    "particle": "petal",
+    "colors": [
+     "#3fae49",
+     "#a6e88a",
+     "#f0ffe0"
+    ],
+    "size": 1,
+    "count": 3,
+    "creativity": 6
+   },
+   {
+    "name": "藤条抽抽",
+    "element": "wind",
+    "shout": "藤条抽一下！",
+    "shape": "vines",
+    "shape2": "none",
+    "particle": "petal",
+    "colors": [
+     "#2f8f3a",
+     "#8fd66a",
+     "#e8ffd8"
+    ],
+    "size": 1,
+    "count": 2,
+    "creativity": 6
+   },
+   {
+    "name": "种子连发",
+    "element": "wind",
+    "shout": "种子，连发！",
+    "shape": "orbs",
+    "shape2": "none",
+    "particle": "dot",
+    "colors": [
+     "#6b8f2a",
+     "#c4e06a",
+     "#fbffe0"
+    ],
+    "size": 2,
+    "count": 3,
+    "creativity": 7
+   },
+   {
+    "name": "树鼓咚咚",
+    "element": "earth",
+    "shout": "咚咚咚！",
+    "shape": "quake",
+    "shape2": "none",
+    "particle": "petal",
+    "colors": [
+     "#7a5a3a",
+     "#3fae49",
+     "#e8ffd8"
+    ],
+    "size": 2,
+    "count": 2,
+    "creativity": 7
+   },
+   {
+    "name": "花瓣旋风",
+    "element": "wind",
+    "shout": "花瓣转起来！",
+    "shape": "tornado",
+    "shape2": "none",
+    "particle": "petal",
+    "colors": [
+     "#ff8fb8",
+     "#ffd0e0",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 2,
+    "creativity": 7
+   },
+   {
+    "name": "大树拳",
+    "element": "earth",
+    "shout": "大树拳！",
+    "shape": "meteor",
+    "shape2": "none",
+    "particle": "petal",
+    "colors": [
+     "#5a3a24",
+     "#3fae49",
+     "#d8f5c0"
+    ],
+    "size": 2,
+    "count": 1,
+    "creativity": 8
+   },
+   {
+    "name": "森林大风",
+    "element": "wind",
+    "shout": "森林的风来啦！",
+    "shape": "wave",
+    "shape2": "none",
+    "particle": "petal",
+    "colors": [
+     "#2f9f5a",
+     "#9fe8b0",
+     "#ffffff"
+    ],
+    "size": 3,
+    "count": 2,
+    "creativity": 8
+   },
+   {
+    "name": "森林大合奏",
+    "element": "wind",
+    "shout": "森林大合奏，咚咚咚！",
+    "shape": "vines",
+    "shape2": "quake",
+    "particle": "petal",
+    "colors": [
+     "#2f7d3a",
+     "#ffd23f",
+     "#ffffff"
+    ],
+    "size": 3,
+    "count": 3,
+    "creativity": 10
+   }
+  ]
+ },
+ {
+  "code": "98729932",
+  "card": "2-1-0?? EN",
+  "name": "紫角角",
+  "element": "earth",
+  "look": {
+   "id": "custom",
+   "name": "紫角角",
+   "element": "earth",
+   "body": "#b48ad8",
+   "belly": "#f1e6fb",
+   "dark": "#6b3d9a",
+   "shape": [
+    34,
+    32
+   ],
+   "ears": "horns",
+   "extra": "tail",
+   "mark": "spots",
+   "ring": 1,
+   "eyes": [
+    47,
+    64,
+    73,
+    64,
+    6
+   ],
+   "desc": "头上有尖角、跳得很高的小紫兽",
+   "extras": [
+    "spikes"
+   ]
+  },
+  "moves": [
+   {
+    "name": "尖角冲",
+    "element": "earth",
+    "shout": "尖角冲！",
+    "shape": "slash",
+    "shape2": "none",
+    "particle": "shard",
+    "colors": [
+     "#8a4fc8",
+     "#d8b8f5",
+     "#ffffff"
+    ],
+    "size": 1,
+    "count": 1,
+    "creativity": 6
+   },
+   {
+    "name": "两连踢",
+    "element": "earth",
+    "shout": "踢一下，再踢一下！",
+    "shape": "blades",
+    "shape2": "none",
+    "particle": "dot",
+    "colors": [
+     "#9a5ad8",
+     "#e0c8f8",
+     "#ffffff"
+    ],
+    "size": 1,
+    "count": 2,
+    "creativity": 6
+   },
+   {
+    "name": "紫雾雾",
+    "element": "wind",
+    "shout": "紫雾雾飘呀飘！",
+    "shape": "swarm",
+    "shape2": "none",
+    "particle": "dot",
+    "colors": [
+     "#8a4fc8",
+     "#c89ef0",
+     "#f5ecff"
+    ],
+    "size": 2,
+    "count": 3,
+    "creativity": 7
+   },
+   {
+    "name": "跳跳踩",
+    "element": "earth",
+    "shout": "跳起来，踩！",
+    "shape": "quake",
+    "shape2": "none",
+    "particle": "rock",
+    "colors": [
+     "#7a4a9a",
+     "#c4a0e0",
+     "#f5ecff"
+    ],
+    "size": 2,
+    "count": 1,
+    "creativity": 7
+   },
+   {
+    "name": "刺刺雨",
+    "element": "earth",
+    "shout": "刺刺下雨啦！",
+    "shape": "rain",
+    "shape2": "none",
+    "particle": "shard",
+    "colors": [
+     "#6b3d9a",
+     "#b88ae8",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 3,
+    "creativity": 7
+   },
+   {
+    "name": "沙土扬",
+    "element": "wind",
+    "shout": "沙土飞起来！",
+    "shape": "tornado",
+    "shape2": "none",
+    "particle": "dot",
+    "colors": [
+     "#c9a86a",
+     "#b48ad8",
+     "#fff8e6"
+    ],
+    "size": 2,
+    "count": 2,
+    "creativity": 8
+   },
+   {
+    "name": "大角顶",
+    "element": "earth",
+    "shout": "大角顶上天！",
+    "shape": "meteor",
+    "shape2": "none",
+    "particle": "shard",
+    "colors": [
+     "#5a2d8a",
+     "#b88ae8",
+     "#ffffff"
+    ],
+    "size": 3,
+    "count": 1,
+    "creativity": 8
+   },
+   {
+    "name": "紫色大地震",
+    "element": "earth",
+    "shout": "紫色大地震！",
+    "shape": "quake",
+    "shape2": "vortex",
+    "particle": "shard",
+    "colors": [
+     "#4a1f7a",
+     "#c89ef0",
+     "#ffffff"
+    ],
+    "size": 3,
+    "count": 3,
+    "creativity": 10
+   }
+  ]
+ },
+ {
+  "code": "17293942",
+  "card": "2-1-040 EN",
+  "name": "水蜥蜥",
+  "element": "water",
+  "look": {
+   "id": "custom",
+   "name": "水蜥蜥",
+   "element": "water",
+   "body": "#41a8d8",
+   "belly": "#e6f7ff",
+   "dark": "#1f5f9a",
+   "shape": [
+    34,
+    32
+   ],
+   "ears": "none",
+   "extra": "crown",
+   "mark": "belly",
+   "ring": 1,
+   "eyes": [
+    47,
+    64,
+    73,
+    64,
+    6
+   ],
+   "desc": "眼睛很尖、能从老远射中目标的水蜥蜴",
+   "extras": [
+    "tail",
+    "fins"
+   ]
+  },
+  "moves": [
+   {
+    "name": "水指枪",
+    "element": "water",
+    "shout": "水指枪，biu！",
+    "shape": "jet",
+    "shape2": "none",
+    "particle": "bubble",
+    "colors": [
+     "#0a8fd8",
+     "#7fe0ff",
+     "#ffffff"
+    ],
+    "size": 1,
+    "count": 1,
+    "creativity": 6
+   },
+   {
+    "name": "潜水冲",
+    "element": "water",
+    "shout": "潜下去，冲！",
+    "shape": "wave",
+    "shape2": "none",
+    "particle": "bubble",
+    "colors": [
+     "#1f6fd1",
+     "#7fc4ff",
+     "#e0f4ff"
+    ],
+    "size": 1,
+    "count": 2,
+    "creativity": 6
+   },
+   {
+    "name": "水弹连发",
+    "element": "water",
+    "shout": "水弹连发！",
+    "shape": "orbs",
+    "shape2": "none",
+    "particle": "bubble",
+    "colors": [
+     "#2a7de1",
+     "#8fd0ff",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 3,
+    "creativity": 7
+   },
+   {
+    "name": "瞄准水弹",
+    "element": "water",
+    "shout": "瞄准，发射！",
+    "shape": "comet",
+    "shape2": "none",
+    "particle": "bubble",
+    "colors": [
+     "#0066cc",
+     "#4fc3ff",
+     "#e8fbff"
+    ],
+    "size": 2,
+    "count": 1,
+    "creativity": 7
+   },
+   {
+    "name": "水流旋风",
+    "element": "water",
+    "shout": "水流转起来！",
+    "shape": "tornado",
+    "shape2": "none",
+    "particle": "bubble",
+    "colors": [
+     "#1a9fd0",
+     "#a8ecff",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 2,
+    "creativity": 7
+   },
+   {
+    "name": "冰凉水雾",
+    "element": "water",
+    "shout": "凉凉的水雾！",
+    "shape": "swarm",
+    "shape2": "none",
+    "particle": "shard",
+    "colors": [
+     "#5fc8f0",
+     "#c8f4ff",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 3,
+    "creativity": 8
+   },
+   {
+    "name": "大浪拍拍",
+    "element": "water",
+    "shout": "大浪拍过来！",
+    "shape": "wave",
+    "shape2": "none",
+    "particle": "bubble",
+    "colors": [
+     "#0050c8",
+     "#19c3ff",
+     "#ffffff"
+    ],
+    "size": 3,
+    "count": 2,
+    "creativity": 8
+   },
+   {
+    "name": "超远大水炮",
+    "element": "water",
+    "shout": "超远大水炮！",
+    "shape": "beam",
+    "shape2": "comet",
+    "particle": "bubble",
+    "colors": [
+     "#003fa8",
+     "#19c3ff",
+     "#ffffff"
+    ],
+    "size": 3,
+    "count": 3,
+    "creativity": 10
+   }
+  ]
+ },
+ {
+  "code": "18152952",
+  "card": "1-3-022 EN",
+  "name": "冰块宝",
+  "element": "water",
+  "look": {
+   "id": "custom",
+   "name": "冰块宝",
+   "element": "water",
+   "body": "#a6dff5",
+   "belly": "#eefaff",
+   "dark": "#3a8fc4",
+   "shape": [
+    34,
+    32
+   ],
+   "ears": "none",
+   "extra": "leaf",
+   "mark": "spots",
+   "ring": 1,
+   "eyes": [
+    47,
+    64,
+    73,
+    64,
+    6
+   ],
+   "desc": "冰做的大个子，身上一闪一闪",
+   "extras": [
+    "crown"
+   ]
+  },
+  "moves": [
+   {
+    "name": "小冰块",
+    "element": "water",
+    "shout": "小冰块，飞！",
+    "shape": "orbs",
+    "shape2": "none",
+    "particle": "shard",
+    "colors": [
+     "#5fc8f0",
+     "#c8f4ff",
+     "#ffffff"
+    ],
+    "size": 1,
+    "count": 2,
+    "creativity": 6
+   },
+   {
+    "name": "冰冰光",
+    "element": "water",
+    "shout": "冰冰光！",
+    "shape": "beam",
+    "shape2": "none",
+    "particle": "shard",
+    "colors": [
+     "#4fc3f0",
+     "#d8f8ff",
+     "#ffffff"
+    ],
+    "size": 1,
+    "count": 1,
+    "creativity": 6
+   },
+   {
+    "name": "雪花飞飞",
+    "element": "wind",
+    "shout": "雪花飞飞！",
+    "shape": "swarm",
+    "shape2": "none",
+    "particle": "star",
+    "colors": [
+     "#9fdcff",
+     "#eaf9ff",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 3,
+    "creativity": 7
+   },
+   {
+    "name": "冰墙推",
+    "element": "water",
+    "shout": "冰墙推过去！",
+    "shape": "pillar",
+    "shape2": "none",
+    "particle": "shard",
+    "colors": [
+     "#3a9fd8",
+     "#bfeeff",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 2,
+    "creativity": 7
+   },
+   {
+    "name": "冰锥雨",
+    "element": "water",
+    "shout": "冰锥下雨啦！",
+    "shape": "rain",
+    "shape2": "none",
+    "particle": "shard",
+    "colors": [
+     "#2f8fd0",
+     "#b0e8ff",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 3,
+    "creativity": 7
+   },
+   {
+    "name": "暴风雪",
+    "element": "wind",
+    "shout": "暴风雪来啦！",
+    "shape": "tornado",
+    "shape2": "none",
+    "particle": "star",
+    "colors": [
+     "#8fd0f5",
+     "#e6f8ff",
+     "#ffffff"
+    ],
+    "size": 2,
+    "count": 2,
+    "creativity": 8
+   },
+   {
+    "name": "冰山砸",
+    "element": "water",
+    "shout": "冰山砸下来！",
+    "shape": "meteor",
+    "shape2": "none",
+    "particle": "shard",
+    "colors": [
+     "#2a7fc0",
+     "#a6e4ff",
+     "#ffffff"
+    ],
+    "size": 3,
+    "count": 1,
+    "creativity": 8
+   },
+   {
+    "name": "大冰川",
+    "element": "water",
+    "shout": "大冰川，冻住啦！",
+    "shape": "wave",
+    "shape2": "pillar",
+    "particle": "shard",
+    "colors": [
+     "#1f6fb8",
+     "#c8f4ff",
+     "#ffffff"
+    ],
+    "size": 3,
+    "count": 3,
+    "creativity": 10
+   }
+  ]
  }
 ]
