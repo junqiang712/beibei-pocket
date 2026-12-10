@@ -490,8 +490,14 @@ $('cpuOff').addEventListener('click',()=>post('/api/cpu',{off:1}));
 /* ---------- 闯关学字 ---------- */
 let campUI=null,prof=localStorage.getItem('dzgf.prof')||null,PROFS=[],LVLS=[],REC=null,qz=null,qFb=null,qLoading=false,TTS=false;
 fetch('/api/info').then(r=>r.json()).then(j=>{TTS=!!j.tts}).catch(()=>{});
-const sayZh=t=>{const sys=()=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
- if(TTS){const a=new Audio('/api/tts?t='+encodeURIComponent(t)+'&r=0.85');a.play().catch(sys);a.onerror=sys}else sys()};
+/* 念字：有 AI 语音用 AI 语音；没有、出错、或 3 秒还没出声，就用手机自带的语音 */
+let zhV=null;const pickV=()=>{try{const all=speechSynthesis.getVoices().filter(v=>/^zh/i.test(v.lang)&&!/HK|TW|yue/i.test(v.lang));zhV=all.find(v=>/Enhanced|Premium|Natural|增强|高级/i.test(v.name))||all[0]||null}catch(e){}};
+if('speechSynthesis' in window){pickV();speechSynthesis.onvoiceschanged=pickV}
+const sayZh=t=>{let done=false;const sys=()=>{if(done)return;done=true;try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';if(zhV)u.voice=zhV;u.rate=.8;speechSynthesis.cancel();speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}};
+ if(!TTS){sys();return}
+ const a=new Audio('/api/tts?t='+encodeURIComponent(t)+'&r=0.85'),tm=setTimeout(()=>fail(),3000);
+ const fail=()=>{if(done)return;clearTimeout(tm);try{a.pause();a.removeAttribute('src');a.load()}catch(e){}fetch('/api/info').then(r=>r.json()).then(j=>{TTS=!!j.tts}).catch(()=>{});sys()};
+ a.onplaying=()=>{clearTimeout(tm);done=true};a.onerror=fail;a.play().catch(fail)};
 const getJ=u=>fetch(u).then(r=>r.json()).catch(()=>({}));
 const loadProfiles=async()=>{const j=await getJ('/api/profiles');PROFS=j.profiles||[];LVLS=j.levels||[];render()};
 const stars=n=>'★'.repeat(n||0)+'☆'.repeat(3-(n||0));
