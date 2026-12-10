@@ -86,8 +86,8 @@ video,.shot{width:100%;border-radius:20px;background:#000;display:block;aspect-r
 .mic.live svg{fill:var(--ink)}
 @keyframes pulse{50%{box-shadow:0 7px 0 #b38600,0 0 0 16px #ffc92855}}
 /* 对战文字框：白底、深色双线框，像对战游戏的提示框 */
-.tbox{margin-top:16px;background:#fff;border:4px solid #2b3550;border-radius:16px;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 6px #b9c3dc;padding:14px 16px 12px;font-size:min(9vw,40px);line-height:1.1;text-align:center}
-.tbox .tz b{border-color:transparent;background:none}
+.tbox{margin-top:16px;background:linear-gradient(#2c3f78,#1b2a55);color:#fff;border:4px solid #fff;border-radius:16px;box-shadow:0 0 0 4px #1b2540,0 6px 0 4px #0003,inset 0 0 0 3px #3e56a0;padding:14px 16px 12px;font-size:min(9vw,40px);line-height:1.1;text-align:center}
+.tbox .tz b{border-color:transparent;background:none}.tbox .tz i{color:#b9c6ee}
 .bigc{border:3px solid color-mix(in srgb,var(--c) 70%,#000)!important}
 .heard{text-align:center;font-size:32px;min-height:1.5em}
 .heard:empty{display:none}
@@ -160,11 +160,26 @@ details form{margin-top:10px}
 .tbox .q{display:block;margin-top:8px}
 .dfb:focus-visible,.slot:focus-visible,.tapbtn:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.tapbtn.hit{animation:none}.clock.run{animation:none}}
+/* 招式 / 防守按钮：对战游戏的招式菜单，按属性上色，左上角一个属性小牌 */
+.mv,.dfb,.bigc{position:relative;border:3px solid #1b2540!important;border-radius:16px;background:linear-gradient(color-mix(in srgb,var(--c) 45%,#fff) 0 48%,color-mix(in srgb,var(--c) 70%,#fff) 48%);box-shadow:0 5px 0 #1b2540,inset 0 0 0 2px #ffffff80;color:var(--ink)}
+.mv:active,.dfb:active,.bigc:active{transform:translateY(4px);box-shadow:0 1px 0 #1b2540}
+.mv{padding:24px 2px 8px}.dfb{padding:24px 4px 10px}
+.mv .tz i,.dfb .tz i,.bigc .tz i{color:#1b2540}
+.ty{position:absolute;left:6px;top:4px;font:800 13px/1.5 var(--ui);font-style:normal;color:#fff;background:#1b2540;border-radius:7px;padding:0 7px}
+.mv.ult{box-shadow:0 5px 0 #1b2540,0 0 0 3px #ffc928,0 0 16px 3px #ffc92899}.mv.ult .ty{background:#ffc928;color:#1b2540}
+.mv8.small .mv{padding:2px;box-shadow:none;border-width:2px!important}
+/* 顶部：自己的角色体力条 */
+.hud{display:none;align-items:center;gap:6px;background:#fffdf5;border:3px solid #1b2540;border-radius:10px;padding:3px 8px;color:#1b2540;font:800 13px var(--ui)}
+.hud.on{display:flex}.hud .eb{color:#fff;background:var(--c);border-radius:6px;padding:0 5px;font:400 15px var(--kai)}
+.hud .hb{width:84px;height:10px;border-radius:99px;background:#3a425a;overflow:hidden;border:2px solid #1b2540}.hud .hb i{display:block;height:100%;background:#3fcf6b;transition:width .6s}
+.hud .hb i.mid{background:#f5c531}.hud .hb i.low{background:#f0533f}
+header{border-bottom:4px solid #1b2540}
+header b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:min(7.6vw,34px)}.hud{flex:none;white-space:nowrap}.hud .hb{width:min(18vw,84px)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><b id="sideT">大招工坊</b><small id="netT"></small></header>
+  <header><b id="sideT">大招工坊</b><span class="hud" id="hud"></span><small id="netT"></small></header>
 
   <!-- 选红蓝，或者一部手机玩两边 -->
   <section id="vSide" hidden>
@@ -367,7 +382,7 @@ const drawIt=async(f,code,asDraft)=>{if(!f||magic)return;magic=true;const img=aw
  if(r.error){toast(r.error);render();return}pending=null;navigator.vibrate&&navigator.vibrate([60,40,60,40,160]);
  if(r.draft){draft={id:r.draft,card:r.card};toast(`${r.card.name} 出来啦！现在扫它的二维码`,3000);render();return}
  toast(`${r.card.name} 出来啦！`,2400);nextSlot();render()};
-const moveBtns=(c,small)=>(c.moves||[]).map((m,i)=>small?`<span class="mv" style="--c:${(ELEM[m.element]||ELEM.fire).c[0]}">${rb(m.name,m.py||pyOf(m.name))}</span>`:`<button class="mv" type="button" data-i="${i}" style="--c:${(ELEM[m.element]||ELEM.fire).c[0]}" aria-label="${esc(m.name)}">${rb(m.name,m.py||pyOf(m.name))}</button>`).join('');
+const moveBtns=(c,small)=>(c.moves||[]).map((m,i,a)=>small?`<span class="mv" style="--c:${(ELEM[m.element]||ELEM.fire).c[0]}">${rb(m.name,m.py||pyOf(m.name))}</span>`:`<button class="mv${i===a.length-1&&a.length>=8?' ult':''}" type="button" data-i="${i}" style="--c:${(ELEM[m.element]||ELEM.fire).c[0]}" aria-label="${esc(m.name)}"><em class="ty">${i===a.length-1&&a.length>=8?'大招':(ELEM[m.element]||ELEM.fire).n}</em>${rb(m.name,m.py||pyOf(m.name))}</button>`).join('');
 $('heroShot').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';drawIt(f,null,true)});
 $('draftX').addEventListener('click',()=>{draft=null;render()});
 $('moves').addEventListener('click',e=>{const b=e.target.closest('.mv');if(b)startTap('atk',{move:+b.dataset.i})});
@@ -439,7 +454,7 @@ $('els').addEventListener('click',e=>{const b=e.target.closest('.bigc');if(!b)re
 /* ---------- 防守 ---------- */
 let defList=[],defKey='';
 const defendNow=async b=>{busy=true;const r=await post('/api/defend',b);busy=false;if(r.error)toast(r.error);else toast(`${r.name}！看大屏幕！`,2200)};
-const renderDefs=el=>{defList=SHARED.suggestDefs(el,4);$('defs').innerHTML=defList.map(d=>`<button class="dfb" type="button" data-id="${d.id}" style="--c:${ELEM[d.el].c[0]}" aria-label="${d.name}">${rb(d.name,pyOf(d.name))}</button>`).join('')};
+const renderDefs=el=>{defList=SHARED.suggestDefs(el,4);$('defs').innerHTML=defList.map(d=>`<button class="dfb" type="button" data-id="${d.id}" style="--c:${ELEM[d.el].c[0]}" aria-label="${d.name}"><em class="ty">${ELEM[d.el].n}</em>${rb(d.name,pyOf(d.name))}</button>`).join('')};
 $('defs').addEventListener('click',e=>{const b=e.target.closest('.dfb');if(b)startTap('def',{id:b.dataset.id})});
 $('moreDefs').addEventListener('click',()=>renderDefs(G&&G.busy&&G.busy.el));
 $('defF').addEventListener('submit',e=>{e.preventDefault();const v=$('defI').value.trim();if(!v)return;$('defI').value='';$('defI').blur();startTap('def',{text:v})});
@@ -531,7 +546,9 @@ const wait=(card,t,extra)=>{$('cpuBox').hidden=$('cpuOff').hidden=true;$('mePic'
 const renderDraft=()=>{$('draftBox').hidden=!draft;$('heroBtn').hidden=!!draft;if(!draft)return;const c=draft.card,k=c.name+c.moves.length;
  if($('draftBox').dataset.k!==k){$('draftBox').dataset.k=k;$('draftPic').innerHTML=picOf(c);$('draftName').innerHTML=rb(c.name,c.py||pyOf(c.name));$('draftMoves').innerHTML=moveBtns(c,1)}
  $('scanT').textContent=`扫${c.name}的二维码`};
-const render=()=>{render0();ctl()};
+const hud=()=>{const h=$('hud'),me=side==='red'||side==='blue'?side:G&&G.turn,c=G&&me&&G.card[me],on=!!(c&&G.phase==='battle'&&G.hp);h.classList.toggle('on',on);if(!on)return;
+ const e=ELEM[c.element]||ELEM.fire,f=Math.max(0,G.hp[me])/160;h.innerHTML=`<span class="eb" style="--c:${e.c[0]}">${e.n}</span>体力<span class="hb"><i class="${f<=.25?'low':f<=.5?'mid':''}" style="width:${f*100}%"></i></span>${Math.round(G.hp[me])}`};
+const render=()=>{render0();ctl();hud()};
 const render0=()=>{if(!side){show('vSide');setTop(null,'大招工坊');return}if(magic){show('vMagic');return}if(tapping)return;
  if(!G)return;
  if(campUI&&G.phase!=='battle'&&!both()){renderCampUI();return}

@@ -58,10 +58,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* 覆盖页 */
 .campb{position:absolute;top:2.2%;left:50%;transform:translateX(-50%);z-index:6;background:rgba(255,255,255,.92);border-radius:999px;padding:.35em 1.1em;font:700 clamp(16px,1.6vw,26px) var(--ui,system-ui);color:#4a3aa8;box-shadow:0 4px 0 rgba(0,0,0,.15);white-space:nowrap}
 .campb.ok{background:#d9f7de;color:#1f7a35}.campb.no{background:#ffe4e0;color:#b3261e}
-.ov{position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:linear-gradient(#5fb4f2,#bfe6ff 55%,#9fdc6a 55%,#62b648)}
+.ov{position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:repeating-linear-gradient(-35deg,#ffffff14 0 40px,transparent 40px 80px),linear-gradient(#5fb4f2,#bfe6ff 55%,#9fdc6a 55%,#62b648)}
 .ov[hidden]{display:none}
 .lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4vw;width:min(80vw,1400px)}
-.pan{background:var(--paper);border-radius:32px;padding:3vh 2vw;display:grid;justify-items:center;gap:1.6vh;text-align:center;border-top:0;box-shadow:0 8px 0 #0b1f47}
+.pan{background:var(--paper);border-radius:32px;padding:3vh 2vw;display:grid;justify-items:center;gap:1.6vh;text-align:center;border-top:0;border:6px solid #1b2540;box-shadow:0 10px 0 #1b2540}
 .pan h2{margin:0;font-weight:400;font-size:clamp(52px,4.4vw,96px);line-height:1;color:var(--sc)}
 .pan .qr{width:clamp(200px,15vw,320px);aspect-ratio:1;border-radius:18px;padding:12px;border:5px solid var(--sc)}
 .pan .qr img{width:100%;height:100%;display:block}
@@ -70,8 +70,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pan .cardv .pic{width:clamp(140px,11vw,210px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--sc) 18%,#fff)}
 .pan .cardv .pic img,.pan .cardv .pic svg{width:100%;height:100%;object-fit:cover;display:block}
 .pan .cardv .nm{font-size:clamp(40px,3vw,64px)}
+.logo{grid-column:1/-1;justify-self:center;margin:0 0 1vh;font:400 clamp(60px,5.6vw,120px)/1 var(--kai);color:#ffc928;-webkit-text-stroke:.08em #1b2540;paint-order:stroke;text-shadow:0 .08em 0 #1b2540;transform:rotate(-2deg)}
 .hint{grid-column:1/-1;margin:1vh 0 0;text-align:center;font-size:clamp(30px,2.2vw,46px);color:#fff}
-.win{background:var(--paper);border-radius:40px;padding:5vh 4vw 6vh;display:grid;justify-items:center;gap:4vh;max-width:90vw}
+.win{background:var(--paper);border:6px solid #1b2540;box-shadow:0 12px 0 #1b2540;border-radius:40px;padding:5vh 4vw 6vh;display:grid;justify-items:center;gap:4vh;max-width:90vw}
 .win h1{margin:0;padding-left:.45em;font-weight:400;font-size:clamp(80px,7vw,150px);line-height:1;color:var(--sc)}
 .win h2{margin:0;font-weight:400;font-size:clamp(34px,2.6vw,56px);display:flex;align-items:center;gap:1vw}
 .win h2::before,.win h2::after{content:"";width:6vw;height:3px;background:var(--grid)}
@@ -89,20 +90,29 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bg{transition:filter .4s}
 #bg.dim{filter:brightness(.45) saturate(.8)}
 #g3{display:none;transition:filter .4s}#g3.on{display:block}#g3.dim{filter:brightness(.5) saturate(.85)}
-.info{position:absolute;z-index:3;background:#fff;border:5px solid #2b2f3a;border-radius:18px 18px 18px 4px;padding:.6vh 1.4vw 1.4vh;min-width:24vw;display:grid;gap:.6vh;box-shadow:8px 8px 0 #2b2f3a33}
-#iBlue{left:5vw;top:6vh}
-#iRed{right:5vw;bottom:27vh;border-radius:18px 18px 4px 18px}
+.info{position:absolute;z-index:3;background:linear-gradient(#fffdf5,#f4ecd4);border:5px solid #1b2540;border-radius:14px 36px 14px 14px;padding:.7vh 1.6vw 1vh 2.4vw;min-width:27vw;display:grid;gap:.5vh;box-shadow:0 8px 0 #1b2540,inset 0 0 0 3px #fff;overflow:hidden}
+.info::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.9vw;background:var(--tc)}
+#iBlue{--tc:var(--blue);left:4vw;top:5vh;animation:inL .55s cubic-bezier(.2,.9,.3,1.2)}
+#iRed{--tc:var(--red);right:4vw;bottom:27vh;border-radius:36px 14px 14px 14px;animation:inR .55s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes inL{from{transform:translateX(-120%)}}@keyframes inR{from{transform:translateX(120%)}}
+.info .nr{display:flex;align-items:flex-end;justify-content:space-between;gap:1vw}
 .info .nm{font-size:clamp(34px,2.8vw,60px);line-height:1.1}
 .info ruby{ruby-position:over}
 .info rt{font:600 .36em/1.2 var(--ui);color:#5b6378}
-.bar{height:clamp(16px,1.3vw,26px);border-radius:99px;background:#dfe3ea;border:3px solid #2b2f3a;overflow:hidden}
+.eb{flex:none;font:400 clamp(22px,1.7vw,36px)/1.2 var(--kai);color:#fff;background:var(--c);border:3px solid #1b2540;border-radius:10px;padding:0 .35em;margin-bottom:.2em;text-shadow:0 2px 0 #0005}
+.eb:empty{display:none}
+.hpr{display:flex;align-items:center;gap:.6vw}
+.hpr b{flex:none;font:800 clamp(14px,1vw,22px)/1.3 var(--ui);color:#ffc928;background:#1b2540;border-radius:8px;padding:.05em .5em}
+.hpr .bar{flex:1}
+.hpn{justify-self:end;font:800 clamp(20px,1.5vw,32px)/1 var(--ui);color:#1b2540;font-variant-numeric:tabular-nums}
+.bar{height:clamp(16px,1.3vw,26px);border-radius:99px;background:#3a425a;border:3px solid #1b2540;overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:#3fcf6b;transition:width .9s cubic-bezier(.2,.8,.2,1),background-color .4s}
 .bar i.mid{background:#f5c531}.bar i.low{background:#f0533f}
-.box{position:absolute;left:3vw;right:3vw;bottom:3vh;height:20vh;z-index:5;background:#fff;border:6px solid #2b2f3a;border-radius:22px;box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 10px #c9d0de;display:flex;align-items:center;padding:0 3vw}
+.box{position:absolute;left:3vw;right:3vw;bottom:3vh;height:20vh;z-index:5;background:linear-gradient(#2c3f78,#1b2a55);color:#fff;border:6px solid #fff;border-radius:20px;box-shadow:0 0 0 6px #1b2540,0 10px 0 6px #0006,inset 0 0 0 4px #3e56a0;display:flex;align-items:center;padding:0 3vw}
 .box p{margin:0;font-size:clamp(46px,4vw,86px);line-height:1.25}
 .box ruby{ruby-position:over}
-.box rt{font:700 .32em/1.2 var(--ui);color:#5b6378}
-.box .more{position:absolute;right:2.2vw;bottom:2vh;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:20px solid #ef4b3f;opacity:0}
+.box rt{font:700 .32em/1.2 var(--ui);color:#b9c6ee}
+.box .more{position:absolute;right:2.2vw;bottom:2vh;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:20px solid #ffc928;opacity:0}
 .box.done .more{opacity:1;animation:more .8s steps(2) infinite}
 @keyframes more{50%{transform:translateY(6px)}}
 @keyframes dim{10%,85%{opacity:1}100%{opacity:0}}
@@ -111,6 +121,19 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
 @keyframes dmg{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1;transform:translate(-50%,-70%)}100%{opacity:0;transform:translate(-50%,-85%)}}
 @keyframes ko{0%{opacity:0;transform:translate(-50%,-50%) scale(3)}15%,80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}
+/* 开场：两边斜着冲进来，中间一个 VS */
+#vs{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+.vsh{position:absolute;top:0;bottom:0;width:62%;display:grid;align-content:center;gap:2vh;background-image:repeating-linear-gradient(-60deg,#ffffff1f 0 6px,transparent 6px 60px)}
+.vsh.r{left:0;justify-items:start;padding-left:9vw;background-color:var(--red);clip-path:polygon(0 0,100% 0,70% 100%,0 100%);animation:vsL 2.6s forwards}
+.vsh.b{right:0;justify-items:end;padding-right:9vw;background-color:var(--blue);clip-path:polygon(30% 0,100% 0,100% 100%,0 100%);animation:vsR 2.6s forwards}
+.vsh .pic{width:clamp(180px,17vw,340px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#fff;border:8px solid #1b2540;box-shadow:0 10px 0 #0004}
+.vsh .pic img,.vsh .pic svg{width:100%;height:100%;object-fit:cover;display:block}
+.vsh b{font:400 clamp(54px,4.6vw,100px)/1.1 var(--kai);color:#fff;-webkit-text-stroke:.07em #1b2540;paint-order:stroke}
+.vsh .eb{justify-self:inherit}
+.vsx{position:absolute;left:50%;top:50%;font:900 italic clamp(160px,15vw,320px)/1 var(--ui);color:#ffc928;-webkit-text-stroke:.05em #1b2540;paint-order:stroke;animation:vsx 2.6s forwards}
+@keyframes vsL{0%{transform:translateX(-100%)}14%,82%{transform:none}100%{transform:translateX(-110%)}}
+@keyframes vsR{0%{transform:translateX(100%)}14%,82%{transform:none}100%{transform:translateX(110%)}}
+@keyframes vsx{0%,14%{opacity:0;transform:translate(-50%,-50%) scale(3) rotate(-8deg)}24%,82%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-8deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.2) rotate(-8deg)}}
 @media(prefers-reduced-motion:reduce){.box.done .more,.tile{animation:none;transition:none}}
 
 /* 演示版：出招按钮在文字框里，大厅里点选或画一只 */
@@ -155,16 +178,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="shine" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient><path id="heart" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></defs></svg>
 <div id="stage">
   <div id="shk"><canvas id="bg"></canvas><canvas id="g3"></canvas><canvas id="fx"></canvas></div>
-  <div class="info" id="iBlue" hidden><span class="nm" id="nBlue"></span><div class="bar"><i id="hpBlue"></i></div></div>
-  <div class="info me" id="iRed" hidden><span class="nm" id="nRed"></span><div class="bar"><i id="hpRed"></i></div></div>
+  <div class="info" id="iBlue" hidden><div class="nr"><span class="nm" id="nBlue"></span><span class="eb" id="eBlue"></span></div><div class="hpr"><b>体力</b><div class="bar"><i id="hpBlue"></i></div></div><span class="hpn" id="hnBlue"></span></div>
+  <div class="info me" id="iRed" hidden><div class="nr"><span class="nm" id="nRed"></span><span class="eb" id="eRed"></span></div><div class="hpr"><b>体力</b><div class="bar"><i id="hpRed"></i></div></div><span class="hpn" id="hnRed"></span></div>
   <div class="box" id="box" hidden><div><p id="line"></p><form class="say" id="say" hidden><input id="sayI" maxlength="30" autocomplete="off" placeholder="说出你的大招" aria-label="大招"><button>出招</button></form></div><div class="acts" id="acts" hidden></div><span class="more" aria-hidden="true"></span></div>
   <div id="tint"></div>
   <div id="flash"></div>
   <div id="learn" aria-live="polite"><div class="sheet"><div class="tiles" id="tiles"></div></div></div>
 
+  <div id="vs" hidden><div class="vsh r"><div class="pic" id="vsPRed"></div><b id="vsNRed"></b><span class="eb" id="vsERed"></span></div><div class="vsh b"><div class="pic" id="vsPBlue"></div><b id="vsNBlue"></b><span class="eb" id="vsEBlue"></span></div><i class="vsx">VS</i></div>
   <div class="campb" id="campB" hidden></div>
   <div class="ov" id="lobby" hidden>
-    <div class="lobby">
+    <div class="lobby"><h1 class="logo">大招工坊</h1>
       <div class="pan" style="--sc:var(--red)"><h2>红方</h2><div class="cardv" id="cRed"></div><p class="st" id="sRed">选一只，或者拍角色图</p><div class="picks" id="pRed" data-side="red"></div></div>
       <div class="pan" style="--sc:var(--blue)"><h2>蓝方</h2><div class="cardv" id="cBlue"></div><p class="st" id="sBlue">选一只，或者拍角色图</p><div class="picks" id="pBlue" data-side="blue"></div></div>
     </div>
@@ -471,7 +495,7 @@ const charge=on=>{clearInterval(chargeT);if(!on)return;auraCol=SIDE[ATK].col;cha
 const face=side=>{if(ATK===side)return;ATK=side;FLIP=false;S.freeze=S.para=S.burn=0};
 const card=side=>G&&G.card[side];
 const cardName=side=>card(side)?card(side).name:SIDE[side].n;
-const hpUI=hp=>{for(const s of ['red','blue']){const el=$('hp'+SIDE[s].k),f=hp[s]/MAX;el.style.width=f*100+'%';el.className=f<=.25?'low':f<=.5?'mid':''}};
+const hpUI=hp=>{for(const s of ['red','blue']){const el=$('hp'+SIDE[s].k),f=hp[s]/MAX;$('hn'+SIDE[s].k).textContent=Math.max(0,Math.round(hp[s]))+' / '+MAX;el.style.width=f*100+'%';el.className=f<=.25?'low':f<=.5?'mid':''}};
 let playing=null;
 const say2=async(t,ms)=>{await type(t);await wait(ms||600+[...t].length*160)};
 const play=async m=>{playing=m.id;render();const s={...m.spec},side=m.side,foe=side==='red'?'blue':'red',d=m.def,r=m.r||{dmg:0,outcome:'none'},ap=m.ap||1;face(side);koT=0;charge(false);dodgeT=0;
@@ -503,9 +527,12 @@ const play=async m=>{playing=m.id;render();const s={...m.spec},side=m.side,foe=s
  playing=null;lastKey='';render();overSpeak();done(m.id)};
 
 /* 大厅和状态 */
+const ebSet=(el,c)=>{const e=c&&ELEM[c.element];el.textContent=e?e.n+'系':'';el.style.setProperty('--c',e?e.c[0]:'#5b6378')};
+const fillVS=()=>{for(const s of ['red','blue']){const k=SIDE[s].k,c=G.card[s];$('vsP'+k).innerHTML=c?cardHtml(c).replace(/^<div class="pic">|<\/div>$/g,''):'';$('vsN'+k).textContent=c?c.name:SIDE[s].n;ebSet($('vsE'+k),c)}};
+const showVS=()=>{if(!G)return;fillVS();const v=$('vs');v.hidden=true;void v.offsetWidth;v.hidden=false;clearTimeout(showVS.t);showVS.t=setTimeout(()=>v.hidden=true,2700)};
 const cardHtml=c=>c?`<div class="pic">${SHARED.look(c)?draw(SHARED.look(c)):c.img?`<img src="${esc(c.img)}" alt="">`:''}</div>`:'';
 const render=()=>{if(!G)return;
- for(const s of ['red','blue']){const k=SIDE[s].k,c=G.card[s];setSprite(s,c);if(!magic[s])$('c'+k).innerHTML=cardHtml(c)+(c&&c.drawing?`<img class="orig" src="${c.drawing}" alt="画">`:'');$('n'+k).innerHTML=c?ruby(c.name,c.py):''}
+ for(const s of ['red','blue']){const k=SIDE[s].k,c=G.card[s];setSprite(s,c);if(!magic[s])$('c'+k).innerHTML=cardHtml(c)+(c&&c.drawing?`<img class="orig" src="${c.drawing}" alt="画">`:'');$('n'+k).innerHTML=c?ruby(c.name,c.py):'';ebSet($('e'+k),c)}
  if(G.phase!=='battle'||playing)$('acts').hidden=true;
  const bat=G.phase==='battle'||(G.phase==='over'&&!!playing)||!!playing;$('iRed').hidden=$('iBlue').hidden=$('box').hidden=!bat;
  if(!playing)hpUI(G.hp);
@@ -515,7 +542,7 @@ const render=()=>{if(!G)return;
   const C=G.camp&&G.camp.result;if(C&&!C.ended)$('winT').textContent=(C.win?`第${G.camp.level+1}关 过关！`:'差一点点，再试一次！')+'★'.repeat(C.stars)+'☆'.repeat(3-C.stars);
   const L=G.learned||[];
   $('winTiles').innerHTML=L.map(x=>tile(x.ch,x.py)).join('')}
- campBadge();
+ campBadge();if(!$('vs').hidden)fillVS();
  if(G.phase==='battle'&&!playing){const who=G.busy?G.busy.side:G.turn,key=(G.busy?'b'+G.busy.stage:'t')+who+G.hp.red+G.hp.blue;
   $('acts').hidden=!!G.busy&&G.busy.stage!=='defend';$('acts').style.setProperty('--sc',SIDE[who].col);
   if(key!==lastKey&&performance.now()>introUntil){lastKey=key;type(!G.busy?`${cardName(who)}要怎么做？`:G.busy.stage==='design'?`${cardName(who)}在想大招……`:G.busy.stage==='play'?`${cardName(who)}使出了${G.busy.name||'大招'}！`:`${cardName(who)}要使出${G.busy.name||'大招'}了！${cardName(who==='red'?'blue':'red')}怎么防？`,started)}}
@@ -625,7 +652,7 @@ $('swap').addEventListener('click',()=>{if(GS.busy)return;GS.phase='lobby';GS.ca
 const pump=async()=>{if(playing||!queue.length)return;await play(queue.shift());pump()};
 const handle=m=>{
   if(m.type==='state'){const was=G&&G.phase;G=m;if(m.phase==='battle'&&was!=='battle'){koT=0;face('red');say('')}render();overSpeak()}
-  else if(m.type==='start'){koT=0;face('red');say('');if(A3){const n=pickScene();A3.setScene(n);A3.intro();introUntil=performance.now()+2600;type(`来到了${ARENA3D.SCENES[n]}！`,started);setTimeout(()=>{lastKey='';render()},2700)}if(started)speak(['开始！红方先出招。'])}
+  else if(m.type==='start'){koT=0;face('red');say('');showVS();if(A3){const n=pickScene();A3.setScene(n);A3.intro();introUntil=performance.now()+2600;type(`来到了${ARENA3D.SCENES[n]}！`,started);setTimeout(()=>{lastKey='';render()},2700)}if(started)speak(['开始！红方先出招。'])}
   else if(m.type==='cast'){queue.push(m);preCast(m);pump()}};
 $('go').addEventListener('click',()=>{started=true;audio();$('start').hidden=true;speak(['欢迎来到大招工坊！'])});
 requestAnimationFrame(frame);init3();
