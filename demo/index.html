@@ -458,19 +458,19 @@ if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 const utter=(t,rate=1.05)=>{const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';if(zhVoice)u.voice=zhVoice;u.rate=rate;u.pitch=1.2;return u};
 const ttsUrl=(t,r=1.05)=>`/api/tts?t=${encodeURIComponent(t)}&r=${Math.round(r*100)/100}`;
 const pre=(t,r)=>{if(doubao&&t)fetch(ttsUrl(t,r)).catch(()=>{})};
-const sysSay=(t,rate,done)=>{if(!hasTTS){done&&done();return}speechSynthesis.resume();const u=utter(t,rate);if(done){u.onend=done;u.onerror=done}speechSynthesis.speak(u)};
+const sysSay=(t,rate,done)=>{if(!hasTTS){done&&done();return}const u=utter(t,rate);if(done){u.onend=done;u.onerror=done}speechSynthesis.speak(u)};
 let cur=null,q=[],qBusy=false,ttsBad=0;
 const stopTalk=()=>{q=[];if(cur){const a=cur;cur=null;a.pause();a._end&&a._end()}if(hasTTS)speechSynthesis.cancel()};
-/* 念一句：AI 语音放不出来、或 3 秒还没出声，这一句马上改用系统语音；再问一下服务器 AI 语音还在不在 */
+/* 念一句：AI 语音放不出来、或 10 秒还没出声，这一句改用系统语音；再问一下服务器 AI 语音还在不在 */
 const ttsCheck=()=>fetch('/api/info').then(r=>r.json()).then(j=>{if(!j.tts)doubao=false}).catch(()=>{});
 const say1=(t,rate,done)=>{if(!doubao){sysSay(t,rate,done);return}
  const a=new Audio(ttsUrl(t,rate));cur=a;let fin=false;
  const end=()=>{if(fin)return;fin=true;clearTimeout(tm);ttsBad=0;if(cur===a)cur=null;done&&done()};a._end=end;a.onended=end;
- const fail=slow=>{if(fin)return;fin=true;clearTimeout(tm);a.onplaying=null;try{a.pause();a.removeAttribute('src');a.load()}catch(e){}if(cur===a)cur=null;if(!slow&&++ttsBad>=2)doubao=false;ttsCheck();sysSay(t,rate,done)};a.onerror=()=>fail(false);
- const tm=setTimeout(()=>fail(true),3000);a.onplaying=()=>clearTimeout(tm);
+ const fail=slow=>{if(fin)return;fin=true;clearTimeout(tm);a.onplaying=null;try{a.pause();a.removeAttribute('src');a.load()}catch(e){}if(cur===a)cur=null;if(!slow&&++ttsBad>=3)doubao=false;ttsCheck();sysSay(t,rate,done)};a.onerror=()=>fail(false);
+ const tm=setTimeout(()=>fail(true),10000);a.onplaying=()=>clearTimeout(tm);
  a.play().catch(()=>a.onerror())};
 const pumpQ=()=>{if(qBusy||!q.length)return;qBusy=true;say1(q.shift(),1.05,()=>{qBusy=false;pumpQ()})};
-const speak=(lines,add)=>{if(!doubao){if(!hasTTS)return;if(!add)speechSynthesis.cancel();speechSynthesis.resume();for(const t of lines)speechSynthesis.speak(utter(t));return}
+const speak=(lines,add)=>{if(!doubao){if(!hasTTS)return;if(!add)speechSynthesis.cancel();for(const t of lines)speechSynthesis.speak(utter(t));return}
  if(!add)stopTalk();q.push(...lines);pumpQ()};
 /* 读一句并等它读完（读不出来时按时间走） */
 const read=(t,rate,min=600)=>new Promise(ok=>{const t0=performance.now(),done=()=>{clearTimeout(tm);const left=min-(performance.now()-t0);setTimeout(ok,Math.max(0,left))};

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07041a">
 <title>大招工坊 · 手机</title>
 <link rel="stylesheet" href="/fonts/wenkai.css">
@@ -17,7 +17,7 @@
  --kai:"LXGW WenKai Screen","Kaiti SC","STKaiti","KaiTi",serif;--ui:ui-rounded,"SF Pro Rounded",ui-sans-serif,system-ui,-apple-system,"PingFang SC",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0}
+html,body{margin:0;touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 body{background:#fff;color:var(--ink);font:20px/1.5 var(--kai);min-height:100vh}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -151,10 +151,11 @@ details form{margin-top:10px}
 @keyframes clock{to{transform:scaleX(0)}}
 .pw{font-size:40px;min-height:1.3em;text-align:center}
 .cnt{font:900 64px/1 var(--ui);color:var(--ink);min-height:64px}
-.taps{display:grid;gap:14px;width:100%;justify-items:center}.taps.two{grid-template-columns:1fr 1fr}
-.tcol{display:grid;gap:10px;justify-items:center;width:100%}
-.tcol .tapbtn{background:radial-gradient(circle at 35% 30%,#fff9 0 14%,transparent 15%),radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--sc) 55%,#fff),var(--sc) 70%);border:4px solid #1b2540;box-shadow:0 8px 0 #1b2540}
-.taps.two .tapbtn{width:min(42vw,190px);font-size:min(14vw,64px)}
+.taps{display:grid;gap:14px;width:100%;justify-items:center}
+/* 一部手机两个人：A 在上、B 在下，两个泡泡上下排 */
+.taps.two{gap:18px}.taps.two .tcol{gap:6px}
+.taps.two .tapbtn{width:min(52vw,25vh);font-size:min(14vw,64px)}
+.taps.two .meter{width:80%}
 .tapbtn:disabled{opacity:.45;filter:grayscale(.5)}
 .tcol b{font:400 24px var(--kai)}
 /* 防守 */
@@ -511,12 +512,12 @@ $('cpuOff').addEventListener('click',()=>post('/api/cpu',{off:1}));
 /* ---------- 闯关学字 ---------- */
 let campUI=null,prof=localStorage.getItem('dzgf.prof')||null,PROFS=[],LVLS=[],REC=null,qz=null,qFb=null,qLoading=false,TTS=false;
 fetch('/api/info').then(r=>r.json()).then(j=>{TTS=!!j.tts}).catch(()=>{});
-/* 念字：有 AI 语音用 AI 语音；没有、出错、或 3 秒还没出声，就用手机自带的语音 */
+/* 念字：有 AI 语音用 AI 语音；没有、出错、或 10 秒还没出声，就用手机自带的语音 */
 let zhV=null;const pickV=()=>{try{const all=speechSynthesis.getVoices().filter(v=>/^zh/i.test(v.lang)&&!/HK|TW|yue/i.test(v.lang));zhV=all.find(v=>/Enhanced|Premium|Natural|增强|高级/i.test(v.name))||all[0]||null}catch(e){}};
 if('speechSynthesis' in window){pickV();speechSynthesis.onvoiceschanged=pickV}
-const sayZh=t=>{let done=false;const sys=()=>{if(done)return;done=true;try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';if(zhV)u.voice=zhV;u.rate=.8;speechSynthesis.cancel();speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}};
+const sayZh=t=>{let done=false;const sys=()=>{if(done)return;done=true;try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';if(zhV)u.voice=zhV;u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
  if(!TTS){sys();return}
- const a=new Audio('/api/tts?t='+encodeURIComponent(t)+'&r=0.85'),tm=setTimeout(()=>fail(),3000);
+ const a=new Audio('/api/tts?t='+encodeURIComponent(t)+'&r=0.85'),tm=setTimeout(()=>fail(),10000);
  const fail=()=>{if(done)return;clearTimeout(tm);try{a.pause();a.removeAttribute('src');a.load()}catch(e){}fetch('/api/info').then(r=>r.json()).then(j=>{TTS=!!j.tts}).catch(()=>{});sys()};
  a.onplaying=()=>{clearTimeout(tm);done=true};a.onerror=fail;a.play().catch(fail)};
 const getJ=u=>fetch(u).then(r=>r.json()).catch(()=>({}));
@@ -623,6 +624,9 @@ let httpsUrl='';
 fetch('/api/info').then(r=>r.json()).then(j=>{httpsUrl=j.urls.https||'';if(!window.isSecureContext&&j.urls.https)$('tip').innerHTML=`想用大麦克风和实时扫卡？<a href="${esc(j.urls.https)}/p${side?'?side='+side:''}">打开安全连接</a>（第一次要点“继续访问”）`});
 if(side){choose(side);const code=q.get('code');if(code)setTimeout(()=>got(code,null),300)}else render();
 }
+/* 禁止缩放：iOS 不理 user-scalable=no，这里挡住双指放大（双击放大由 touch-action 挡住） */
+for(const ev of ['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 </script>
 </body>
 </html>

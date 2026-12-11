@@ -125,8 +125,8 @@ const tts = (text, speed) => {
     .catch(e => {
       ttsFails++; console.log('  ' + e.message);
       // 账号 / 密钥不对、连不上网：不用再试了，直接改用系统语音
-      const fatal = /\b(401|403|3001|3003|3050)\b|auth|token|fetch failed|ENOTFOUND|ECONNREFUSED/i.test(`${e.message} ${e.cause?.code ?? ''}`);
-      if (fatal || ttsFails >= 3) { ttsOn = false; console.log(`  ${DOUBAO.name}语音连续失败，这次先用 Mac 系统语音。检查 ${DOUBAO.name === 'BytePlus' ? 'BYTEPLUS' : 'DOUBAO'}_APPID / _TOKEN / _VOICE 后重启。`); }
+      const fatal = /语音 (401|403) |\b(3001|3003|3050)\b/.test(e.message) || /ENOTFOUND|ECONNREFUSED/.test(String(e.cause?.code ?? ''));
+      if (fatal || ttsFails >= 5) { ttsOn = false; console.log(`  ${DOUBAO.name}语音连续失败，这次先用 Mac 系统语音。检查 ${DOUBAO.name === 'BytePlus' ? 'BYTEPLUS' : 'DOUBAO'}_APPID / _TOKEN / _VOICE 后重启。`); }
       throw e;
     }).finally(() => ttsBusy.delete(f));
   ttsBusy.set(f, job);
