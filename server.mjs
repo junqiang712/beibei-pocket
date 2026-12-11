@@ -98,7 +98,9 @@ const DOUBAO = BP ? {
   voice: ENV.DOUBAO_VOICE || 'zh_female_cancan_mars_bigtts',
   cluster: ENV.DOUBAO_CLUSTER || 'volcano_tts',
 } : null;
-let ttsOn = !!DOUBAO, ttsFails = 0;
+// 默认用系统语音；设了 AI 语音的钥匙、并且 VOICE=ai 时才用豆包 / BytePlus
+const VOICE_AI = /^(ai|doubao|byteplus)$/i.test(ENV.VOICE || '');
+let ttsOn = !!DOUBAO && VOICE_AI, ttsFails = 0;
 if (DOUBAO) fs.mkdirSync(TTS_DIR, { recursive: true });
 const ttsBusy = new Map();
 const ttsFile = (text, speed) => path.join(TTS_DIR, crypto.createHash('sha1').update(`${DOUBAO.voice}|${speed}|${text}`).digest('hex') + '.mp3');
@@ -662,7 +664,7 @@ http.createServer(handler).listen(PORT, '0.0.0.0', () => {
   手机加入：          用手机扫大屏上的二维码（手机和 Mac 要连同一个 Wi-Fi）
   手机地址：          ${urls().http}/p${httpsOn ? `\n  实时扫卡/喊招：    ${urls().https}/p  （第一次要在手机上点“继续访问”）` : ''}
   贴纸打印：          http://localhost:${PORT}/print.html
-  解说语音：          ${DOUBAO ? DOUBAO.name + '（' + DOUBAO.voice + '）' : 'Mac 系统语音（要用豆包：设置 DOUBAO_APPID 和 DOUBAO_TOKEN；海外用 BytePlus：设置 BYTEPLUS_APPID 和 BYTEPLUS_TOKEN，再重启）'}
+  解说语音：          ${ttsOn ? DOUBAO.name + '（' + DOUBAO.voice + '）' : DOUBAO ? `系统语音（已设好 ${DOUBAO.name}，想用它：export VOICE=ai 再重启）` : '系统语音（想用 AI 语音：设好豆包或 BytePlus 的钥匙，再 export VOICE=ai，重启）'}
   技能设计：          ${claude && !(ALT && ['ark', 'openrouter'].includes(process.env.AI)) ? 'Claude（' + MODEL + '）' + (ALT ? `，Claude 用不了时用 ${ALT.name}` : '') : ALT ? `${ALT.name}（${ALT.model}）` : '关键词（要用 Claude：先 ant auth login 或设置 ANTHROPIC_API_KEY；或设置 OPENROUTER_API_KEY / ARK_API_KEY，再重启）'}
 `);
 });
